@@ -1,0 +1,2827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Islamic Information Center — Quick Knowledge Quiz</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter (English) & Cairo (Arabic for Admin/Bilingual UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            iic: {
+              50: '#f3f9ef',
+              100: '#e3f2da',
+              200: '#c7e4b6',
+              300: '#9fd086',
+              400: '#74b754',
+              500: '#549635',
+              600: '#427c27',
+              700: '#356221',
+              800: '#2d4e1f',
+              900: '#25421b',
+            },
+            limegold: '#d4e637',
+            sand: '#faf9f5'
+          },
+          fontFamily: {
+            sans: ['Inter', 'Cairo', 'system-ui', 'sans-serif'],
+            arabic: ['Cairo', 'Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Page routes:  #/main = form,  #/admin = admin dashboard -->
+  <script>
+    function getRoute() {
+      const h = location.hash.replace(/^#\/?/, '').toLowerCase();
+      if (h === 'admin' || h === 'main') return h;
+      return /\/admin\/?$/i.test(location.pathname) ? 'admin' : 'main';
+    }
+    document.documentElement.dataset.route = getRoute();
+
+    const LANGS = [
+      { code: 'ar', name: 'العربية', rtl: true },
+      { code: 'en', name: 'English' },
+      { code: 'ur', name: 'اردو', rtl: true, font: 'Noto+Sans+Arabic' },
+      { code: 'hi', name: 'हिन्दी', font: 'Noto+Sans+Devanagari' },
+      { code: 'bn', name: 'বাংলা', font: 'Noto+Sans+Bengali' },
+      { code: 'ml', name: 'മലയാളം', font: 'Noto+Sans+Malayalam' },
+      { code: 'sw', name: 'Kiswahili' }
+    ];
+    const ADMIN_LANGS = ['ar', 'en'];
+
+    // Saved choice first; otherwise the first phone language we support (admin starts in Arabic)
+    let lang;
+    try { lang = localStorage.getItem('iic_lang'); } catch {}
+    if (!LANGS.some(l => l.code === lang)) {
+      const wanted = (navigator.languages || [navigator.language]).map(l => String(l).slice(0, 2).toLowerCase());
+      lang = getRoute() === 'admin' ? 'ar' : (wanted.find(w => LANGS.some(l => l.code === w)) || 'en');
+    }
+    // The dashboard exists in Arabic and English only
+    function uiLang() {
+      return getRoute() === 'admin' && !ADMIN_LANGS.includes(lang) ? 'en' : lang;
+    }
+    function setPageLang() {
+      const l = LANGS.find(x => x.code === uiLang());
+      document.documentElement.lang = l.code;
+      document.documentElement.dir = l.rtl ? 'rtl' : 'ltr';
+      addLangFont(l);
+    }
+    function addLangFont(l) {
+      if (!l.font) return null;
+      let link = document.getElementById('font-' + l.code);
+      if (!link) {
+        link = document.createElement('link');
+        link.id = 'font-' + l.code;
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?family=${l.font}:wght@400;600;700;800&display=swap`;
+        document.head.appendChild(link);
+      }
+      return link;
+    }
+    setPageLang();
+  </script>
+
+  <style>
+    html { scrollbar-gutter: stable; }
+
+    /* ---------- Phones: each visitor page fits one screen ---------- */
+    @media (max-width: 639px) {
+      body { min-height: 100dvh !important; }
+      html[data-route="main"] footer { display: none; }
+      html[data-route="main"] main { padding-top: 12px; padding-bottom: 12px; }
+      #view-register form { margin-top: 0; }
+      #view-register form > * + * { margin-top: 14px; }
+
+      /* Country list covers the screen instead of pushing the page */
+      body > #country-dropdown:not(.hidden) {
+        position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+        height: var(--sheet-height, 100dvh); margin: 0; border: 0; border-radius: 0;
+        display: flex; flex-direction: column;
+      }
+      body > #country-dropdown #country-list { flex: 1; min-height: 0; max-height: none; }
+      html.country-open { overflow: hidden; }
+    }
+    @media (max-width: 639px) and (max-height: 760px) {
+      .hero-text, #step-line { display: none; }
+      .hero-panel { padding: 12px 16px !important; }
+      .hero-logo { width: 84px !important; padding: 7px !important; margin-bottom: 6px !important; border-radius: 18px !important; }
+      .hero-panel h2 { font-size: 18px; }
+      .form-panel { padding: 16px !important; }
+      .form-panel h3 { font-size: 22px; line-height: 1.3; }
+      #form-intro { margin-bottom: 12px !important; }
+
+      #quiz-card { padding: 14px !important; }
+      #quiz-meta { margin-bottom: 10px !important; }
+      #quiz-step-pills { margin-bottom: 12px !important; }
+      #badge-row { margin-bottom: 8px !important; }
+      #question-text { font-size: 16.5px; line-height: 1.4; margin-bottom: 12px !important; }
+      #options-container { gap: 8px !important; }
+      #options-container .option-btn { min-height: 50px; padding: 7px 12px !important; }
+      #options-container .option-letter { width: 34px; height: 34px; }
+      #form-nav-wrap { margin-top: 12px !important; }
+      #form-nav-wrap button { padding-top: 13px; padding-bottom: 13px; }
+
+      #thanks-head { padding: 16px !important; }
+      #thanks-head .thanks-status { margin-bottom: 12px !important; }
+      #thanks-head .thanks-check { width: 60px; height: 60px; font-size: 28px; margin-bottom: 10px !important; border-radius: 18px; }
+      #thanks-head .thanks-pill { margin-top: 12px !important; }
+      #thanks-body { padding: 14px !important; }
+      #thanks-body .thanks-card { padding: 12px !important; margin-bottom: 12px !important; gap: 0; }
+      #thankyou-logo-slot { display: none; }
+    }
+    @media (max-width: 639px) and (max-height: 600px) {
+      #badge-row { display: none !important; }
+      #question-text { font-size: 15.5px; }
+      .hero-logo { width: 64px !important; }
+      html[data-route="main"] main { padding-top: 6px; padding-bottom: 6px; }
+      #options-container { gap: 6px !important; }
+      /* Malayalam runs longer than the other languages */
+      html[lang="ml"] #question-text { font-size: 13.5px; line-height: 1.35; }
+      html[lang="ml"] #options-container .option-btn { min-height: 46px; padding: 5px 12px !important; }
+      html[lang="ml"] #thanks-head p, html[lang="ml"] #thanks-body p { font-size: 11px; line-height: 1.4; }
+      html[lang="ml"] #thanks-head { padding: 12px !important; }
+      #thanks-head .thanks-check { width: 48px; height: 48px; font-size: 22px; }
+    }
+
+    /* Language switch: the new language is revealed from the top of the page to the bottom */
+    @keyframes langWipe { from { mask-position: 0 100%; -webkit-mask-position: 0 100%; } to { mask-position: 0 0; -webkit-mask-position: 0 0; } }
+    ::view-transition-group(root) { animation: none; }
+    ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-new(root) {
+      mix-blend-mode: normal;
+      /* top half solid, then a soft edge, then clear */
+      -webkit-mask: linear-gradient(to bottom, #000 0 45.5%, transparent 50%) 0 0 / 100% 220% no-repeat;
+      mask: linear-gradient(to bottom, #000 0 45.5%, transparent 50%) 0 0 / 100% 220% no-repeat;
+      animation: langWipe 1.5s cubic-bezier(0.45, 0.05, 0.35, 1) both;
+    }
+
+    /* Older browsers: words fade out, then in */
+    @keyframes langFade { from { opacity: 0; } to { opacity: 1; } }
+    .lang-out [data-i18n],
+    .lang-out #question-text,
+    .lang-out #options-container { opacity: 0; transition: opacity 0.35s ease-in; }
+    .lang-switch [data-i18n],
+    .lang-switch #question-text,
+    .lang-switch #options-container { animation: langFade 0.9s ease-out; }
+
+    html[lang="ur"] body, html[lang="ur"] .font-arabic { font-family: 'Inter', 'Noto Sans Arabic', 'Segoe UI', sans-serif; }
+
+    html[lang="ml"] #lang-name { font-size: 11px; }
+    html[lang="ml"] #lang-button { padding-left: 8px; padding-right: 8px; gap: 4px; }
+
+    /* Joined scripts must not be spaced out */
+    html:not([lang="en"]) * { letter-spacing: 0 !important; }
+
+    html[data-route="admin"] [data-page="main"],
+    html[data-route="main"] [data-page="admin"] { display: none !important; }
+
+    body {
+      font-family: 'Inter', 'Cairo', 'Noto Sans Devanagari', 'Noto Sans Bengali', 'Noto Sans Malayalam', 'Nirmala UI', sans-serif;
+      background-color: #f6f8f2;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(84, 150, 53, 0.11) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(212, 230, 55, 0.16) 0%, transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(66, 124, 39, 0.08) 0%, transparent 45%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle Islamic geometric pattern overlay */
+    .islamic-pattern {
+      background-image: url("data:image/svg+xml,%3Csvg width='72' height='72' viewBox='0 0 72 72' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%234A892D' stroke-width='0.75' stroke-opacity='0.065'%3E%3Cpath d='M36 0 L72 36 L36 72 L0 36 Z'/%3E%3Crect x='18' y='18' width='36' height='36'/%3E%3Ccircle cx='36' cy='36' r='10'/%3E%3C/g%3E%3C/svg%3E");
+    }
+
+    /* Decorative Islamic arch curve for desktop/mobile brand panels */
+    .arch-glow {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(213, 232, 58, 0.22) 0%, transparent 58%),
+        linear-gradient(155deg, #2d5a1c 0%, #437f28 52%, #559835 100%);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .option-btn {
+      transition: all 0.22s cubic-bezier(0.25, 0.8, 0.25, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -8px rgba(84, 150, 53, 0.28);
+    }
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    /* Step pill animation */
+    .step-pill {
+      transition: all 0.3s ease;
+    }
+
+    /* Custom scrollbar for country list */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5ee;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #9fd086;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="islamic-pattern text-slate-800 antialiased flex flex-col min-h-screen relative">
+
+  <!-- Fullscreen Celebration Confetti Canvas -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-iic-200/70 shadow-sm">
+    <!-- dir="ltr": logo and language button keep their place in both languages -->
+    <div dir="ltr" class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <button onclick="navigateHome()" class="flex items-center gap-2.5 sm:gap-3 text-start group focus:outline-none min-w-0">
+        <div id="header-logo-slot" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 transition-transform duration-300 group-hover:scale-105"></div>
+        <div class="min-w-0">
+          <h1 class="text-xs sm:text-base font-extrabold text-iic-800 leading-tight truncate" data-i18n="org">Islamic Information Center</h1>
+          <p data-page="main" class="text-[10px] sm:text-xs text-slate-500 font-medium truncate" data-i18n="formName">Quick Knowledge Form</p>
+          <p data-page="admin" class="text-[10px] sm:text-xs text-slate-500 font-medium truncate" data-i18n="adminName">Admin Dashboard</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div id="lang-menu-wrap" class="relative">
+          <button id="lang-button" type="button" data-i18n-title="language" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu"
+            class="w-32 h-10 px-3 inline-flex items-center justify-between gap-2 text-sm leading-none font-bold text-iic-700 bg-iic-50 hover:bg-iic-100 border border-iic-200 rounded-xl transition">
+            <i class="fa-solid fa-globe"></i>
+            <span id="lang-name" class="flex-1 text-center leading-5 truncate"></span>
+            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+          </button>
+          <div id="lang-menu" class="hidden absolute right-0 mt-2 w-44 p-1.5 bg-white rounded-2xl shadow-2xl border border-iic-100"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-9 flex flex-col justify-center">
+
+    <!-- ==================== VIEW 1: PARTICIPANT REGISTRATION (ADAPTIVE SPLIT CARD) ==================== -->
+    <section data-page="main" id="view-register" class="fade-in w-full max-w-4xl mx-auto">
+      <div class="glass-card rounded-[2rem] shadow-2xl shadow-iic-900/10 border border-iic-100/90 grid grid-cols-1 lg:grid-cols-12 lg:min-h-[640px]" dir="ltr">
+
+        <!-- Left / Top Brand Showcase Panel -->
+        <div class="lg:col-span-5 hero-panel arch-glow text-white px-5 py-5 sm:p-8 rounded-t-[2rem] lg:rounded-l-[2rem] lg:rounded-tr-none flex flex-col items-center justify-between text-center relative overflow-hidden">
+          <!-- Subtle geometric corner accents -->
+          <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-limegold/15 blur-2xl pointer-events-none"></div>
+          <div class="absolute -bottom-14 -left-10 w-44 h-44 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+
+          <div data-dir class="relative z-10 w-full flex flex-col items-center">
+            <span class="h-7 hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-limegold text-[11px] font-bold tracking-wide mb-5">
+              <i class="fa-solid fa-sparkles"></i>
+              <span data-i18n="heroTag">Sultanate of Oman • Interactive Experience</span>
+            </span>
+
+            <!-- Glowing White Pedestal for the Crisp IIC Vector Logo -->
+            <div class="hero-logo bg-white/95 rounded-3xl p-2.5 sm:p-5 shadow-xl shadow-black/15 border border-white/60 w-28 sm:w-52 lg:w-56 mb-3 sm:mb-5">
+              <div id="hero-logo-slot" class="w-full"></div>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug" data-i18n="heroTitle">Discover Heritage &amp; Wisdom</h2>
+            <p class="text-xs sm:text-sm text-iic-100/95 mt-1.5 max-w-xs leading-relaxed hero-text" data-i18n="heroText">Share your responses in our quick 10-question form about Jabreen Castle and Islamic knowledge.</p>
+          </div>
+
+          <!-- Feature Highlights Strip -->
+          <div data-dir class="relative z-10 w-full hidden sm:grid grid-cols-3 gap-2 mt-6 pt-5 border-t border-white/15 text-[11px] font-semibold">
+            <div class="bg-white/10 rounded-xl py-2 px-1.5 backdrop-blur-sm">
+              <i class="fa-solid fa-list-check text-limegold block mb-1 text-sm"></i>
+              <span data-i18n="f1">10 Questions</span>
+            </div>
+            <div class="bg-white/10 rounded-xl py-2 px-1.5 backdrop-blur-sm">
+              <i class="fa-solid fa-clock text-limegold block mb-1 text-sm"></i>
+              <span data-i18n="f2">~2 Minutes</span>
+            </div>
+            <div class="bg-white/10 rounded-xl py-2 px-1.5 backdrop-blur-sm">
+              <i class="fa-solid fa-heart text-limegold block mb-1 text-sm"></i>
+              <span data-i18n="f3">Quick Form</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right / Bottom Registration Form Panel (overflow-visible so country list never clips) -->
+        <div data-dir class="form-panel lg:col-span-7 p-5 sm:p-8 lg:p-10 flex flex-col justify-center">
+          <div id="form-intro" class="mb-5 sm:mb-6">
+            <div id="step-line" class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-iic-600" data-i18n="step1">Step 1 of 2 • Quick Check-In</span>
+            </div>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight" data-i18n="welcome">Welcome!</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1" data-i18n="welcomeText">Enter your name and nationality to begin the quick form.</p>
+          </div>
+
+          <form id="register-form" class="space-y-5" autocomplete="off">
+            <!-- Name Input -->
+            <div>
+              <label for="participant-name" class="block text-sm font-bold text-slate-700 mb-1.5" data-i18n="nameLabel">Full Name</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 start-0 ps-4 flex items-center text-iic-500">
+                  <i class="fa-solid fa-user"></i>
+                </span>
+                <input id="participant-name" type="text" required maxlength="60"
+                  data-i18n-placeholder="namePh" placeholder="What is your name?"
+                  class="w-full ps-11 pe-4 py-3.5 rounded-2xl border-2 border-slate-200 bg-white focus:border-iic-500 focus:ring-4 focus:ring-iic-500/15 outline-none transition text-slate-800 font-semibold placeholder:text-slate-400 placeholder:font-normal text-base" />
+              </div>
+            </div>
+
+            <!-- Searchable Nationality / Country Selector -->
+            <div id="country-field" class="relative scroll-mt-20">
+              <label for="country-search" class="block text-sm font-bold text-slate-700 mb-1.5" data-i18n="countryLabel">Nationality</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 start-0 ps-4 flex items-center text-iic-500">
+                  <span id="country-input-icon" class="inline-flex w-6 justify-center"><i class="fa-solid fa-earth-asia"></i></span>
+                </span>
+                <button id="country-button" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="country-dropdown"
+                  class="w-full ps-12 pe-11 py-3.5 rounded-2xl border-2 border-slate-200 bg-white focus:border-iic-500 focus:ring-4 focus:ring-iic-500/15 outline-none transition text-start font-semibold text-base">
+                  <span id="country-button-label" class="block truncate"></span>
+                </button>
+                <span class="absolute inset-y-0 end-0 px-4 flex items-center text-slate-400 pointer-events-none">
+                  <i class="fa-solid fa-chevron-down text-sm"></i>
+                </span>
+              </div>
+
+              <!-- Country list with its own search box -->
+              <div id="country-dropdown" class="hidden absolute z-30 mt-2 w-full bg-white rounded-2xl shadow-2xl border border-iic-100 overflow-hidden">
+                <div class="flex items-center gap-1 p-2 border-b border-slate-100">
+                  <div class="relative flex-1">
+                  <i class="fa-solid fa-magnifying-glass absolute start-3 top-1/2 -translate-y-1/2 text-iic-500 text-sm pointer-events-none"></i>
+                  <input id="country-search" type="text" autocomplete="off" enterkeyhint="done" maxlength="60"
+                    data-i18n-placeholder="countrySearchPh" data-i18n-title="countrySearchPh"
+                    class="w-full ps-10 pe-3 py-2.5 rounded-xl bg-slate-100 focus:bg-white border-2 border-transparent focus:border-iic-500 outline-none text-base text-slate-800 placeholder:text-slate-400" />
+                  </div>
+                  <button type="button" id="country-close" data-i18n-title="close" class="sm:hidden w-11 h-11 shrink-0 rounded-xl text-slate-500 text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+                <div id="country-list" class="max-h-60 overflow-y-auto overscroll-contain custom-scroll p-1.5"></div>
+                <p class="px-4 py-2 border-t border-slate-100 bg-slate-50 text-[11px] text-slate-500 flex items-center gap-1.5">
+                  <i class="fa-solid fa-circle-info text-iic-500"></i>
+                  <span data-i18n="flagNote"></span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Error Message Box -->
+            <div id="register-error" class="hidden p-3.5 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-2">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span id="register-error-text"></span>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit"
+              class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-iic-600 via-iic-500 to-iic-600 hover:from-iic-700 hover:to-iic-600 text-white font-bold text-base shadow-xl shadow-iic-600/25 hover:shadow-iic-600/35 active:scale-[0.985] transition flex items-center justify-center gap-2.5">
+              <span data-i18n="start">Start Form</span>
+              <i class="fa-solid fa-arrow-right rtl:rotate-180"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ACTIVE FORM QUESTIONS (CLEAN & RESPONSIVE) ==================== -->
+    <section data-page="main" id="view-quiz" class="hidden fade-in w-full max-w-2xl mx-auto">
+      <div id="quiz-card" class="glass-card rounded-[2rem] shadow-2xl shadow-iic-900/8 border border-iic-100/90 p-5 sm:p-8">
+        <!-- Top Form Meta Bar -->
+        <div id="quiz-meta" class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-iic-50 border border-iic-200 text-iic-800 text-xs font-bold">
+            <span id="quiz-participant-flag" class="text-sm">🌍</span>
+            <span id="quiz-participant-name" dir="auto" class="truncate max-w-[160px] sm:max-w-[240px]">Guest</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span id="quiz-progress-label" dir="ltr" class="px-3.5 py-1.5 rounded-full bg-iic-50 border border-iic-200 text-iic-800 text-xs font-extrabold">
+              1 / 10
+            </span>
+          </div>
+        </div>
+
+        <!-- 10-Step Progress Pills -->
+        <div id="quiz-step-pills" class="grid grid-cols-10 gap-1.5 mb-4 sm:mb-6" aria-label="Form Progress">
+          <!-- Populated dynamically for all 10 questions -->
+        </div>
+
+        <!-- Question Card -->
+        <div id="question-container" class="fade-in">
+          <div id="badge-row" class="flex items-center justify-between gap-2 mb-3">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-iic-50 border border-iic-100 text-iic-700 text-[11px] font-bold uppercase tracking-wider" id="question-badge">
+              Question 1
+            </div>
+            <span class="hidden md:inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium">
+              <i class="fa-regular fa-keyboard"></i> <span data-i18n="keys">Keys 1-4 • Enter</span>
+            </span>
+          </div>
+
+          <h3 id="question-text" class="text-lg sm:text-2xl font-extrabold text-slate-800 leading-snug mb-4 sm:mb-6">
+            <!-- Question goes here -->
+          </h3>
+
+          <!-- Options List -->
+          <div id="options-container" class="grid grid-cols-1 gap-3">
+            <!-- Buttons injected via JS -->
+          </div>
+
+          <!-- Navigation Controls (Back + Next / Submit) -->
+          <div id="form-nav-wrap" class="mt-5 sm:mt-7 flex items-center gap-3">
+            <button id="prev-question-btn" type="button" onclick="prevQuestion()"
+              class="hidden py-4 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm sm:text-base active:scale-[0.985] transition flex items-center justify-center gap-2 shrink-0">
+              <i class="fa-solid fa-arrow-left rtl:rotate-180"></i>
+              <span class="hidden sm:inline" data-i18n="back">Back</span>
+            </button>
+
+            <button id="next-question-btn" type="button" onclick="nextQuestion()" disabled
+              class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-iic-600 to-iic-500 hover:from-iic-700 hover:to-iic-600 disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed text-white font-bold text-base shadow-lg shadow-iic-600/25 active:scale-[0.985] transition flex items-center justify-center gap-2.5">
+              <span id="next-btn-label">Next Question</span>
+              <i id="next-btn-icon" class="fa-solid fa-arrow-right rtl:rotate-180"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: THANK YOU PAGE (FORM CONFIRMATION) ==================== -->
+    <section data-page="main" id="view-thankyou" class="hidden fade-in w-full max-w-2xl mx-auto">
+      <div class="glass-card rounded-[2rem] shadow-2xl shadow-iic-900/10 border border-iic-100/90 overflow-hidden">
+        <!-- Warm Thank You Header -->
+        <div id="thanks-head" class="arch-glow text-white px-5 sm:px-10 py-7 sm:py-12 text-center relative overflow-hidden">
+          <div class="absolute -top-14 -left-14 w-48 h-48 rounded-full bg-limegold/15 blur-2xl pointer-events-none"></div>
+          <div class="absolute -bottom-14 -right-14 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+
+          <div class="relative z-10 flex flex-col items-center">
+            <!-- Confirmation Status Pill -->
+            <div class="thanks-status inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-xs font-semibold mb-6">
+              <i class="fa-solid fa-circle-check text-limegold"></i>
+              <span id="save-status-badge">Response Submitted Successfully</span>
+            </div>
+
+            <!-- Animated Checkmark Emblem -->
+            <div class="thanks-check w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/95 text-iic-600 shadow-2xl shadow-black/15 flex items-center justify-center text-4xl sm:text-5xl mb-6 pop-in border-4 border-limegold/70">
+              <i class="fa-solid fa-check"></i>
+            </div>
+
+            <h2 id="thankyou-greeting" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Thank You!
+            </h2>
+            <p class="text-xs sm:text-sm text-iic-100 mt-3 max-w-md mx-auto leading-relaxed" data-i18n="tyText"></p>
+
+            <!-- Participant Pill -->
+            <div class="thanks-pill mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-black/20 backdrop-blur-sm border border-white/10 text-xs sm:text-sm font-bold">
+              <span id="thankyou-participant-pill"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hospitality Footer & New Participant Action -->
+        <div id="thanks-body" class="p-5 sm:p-8 text-center">
+          <div class="thanks-card flex flex-col sm:flex-row items-center justify-center gap-4 p-4 sm:p-5 rounded-2xl bg-iic-50/70 border border-iic-100 mb-6 text-start">
+            <div id="thankyou-logo-slot" class="w-16 h-16 shrink-0 bg-white rounded-2xl p-2 shadow-sm border border-iic-100"></div>
+            <div class="text-center sm:text-start">
+              <p class="text-sm font-extrabold text-iic-900" data-i18n="tyVisit">We are glad you took part!</p>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="tyHosts">Feel free to speak with our hosts at the Islamic Information Center if you have any questions or would like complimentary booklets.</p>
+            </div>
+          </div>
+
+          <button onclick="resetForNewParticipant()"
+            class="w-full sm:w-auto sm:min-w-[260px] py-4 px-8 rounded-2xl bg-gradient-to-r from-iic-600 via-iic-500 to-iic-600 hover:from-iic-700 hover:to-iic-600 text-white font-bold text-base shadow-xl shadow-iic-600/25 active:scale-[0.985] transition inline-flex items-center justify-center gap-2.5">
+            <i class="fa-solid fa-user-plus"></i>
+            <span data-i18n="newP">New Participant</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ADMIN DASHBOARD (BILINGUAL AR/EN, PHONE + DESKTOP) ==================== -->
+    <section data-page="admin" id="view-admin" class="hidden fade-in w-full max-w-5xl mx-auto">
+      <!-- Admin Header Card -->
+      <div class="glass-card rounded-3xl shadow-xl shadow-iic-900/5 border border-iic-100 p-5 sm:p-7 mb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div class="flex items-center gap-3.5 sm:gap-4">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border-2 border-iic-200/80 p-1.5 shadow-md shadow-iic-900/10 flex items-center justify-center shrink-0">
+              <div id="admin-logo-slot" class="w-full h-full flex items-center justify-center"></div>
+            </div>
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-iic-600 mb-0.5" data-i18n="org">Islamic Information Center</div>
+              <h2 class="text-lg sm:text-2xl font-extrabold text-slate-800 font-arabic leading-snug" data-i18n="dashTitle"></h2>
+              <div class="flex flex-wrap items-center gap-2 mt-1">
+                <span id="db-mode-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-iic-50 text-iic-700 border border-iic-200">
+                  <span class="w-2 h-2 rounded-full bg-iic-500 animate-pulse"></span>
+                  <span>Ready</span>
+                </span>
+                <span class="text-xs text-slate-500 font-arabic" data-i18n="dashSub">Participants, countries and results, live</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button onclick="exportExcel()"
+              class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-file-excel"></i>
+              <span class="font-arabic" data-i18n="export">Export Excel</span>
+            </button>
+            <button onclick="copySummaryReport()"
+              class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-copy"></i>
+              <span class="font-arabic" data-i18n="copy">Copy report</span>
+            </button>
+            <button onclick="exitAdmin()"
+              class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-arrow-left rtl:rotate-180"></i>
+              <span class="font-arabic" data-i18n="toForm">Form page</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-5">
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-iic-50 to-white border border-iic-100">
+            <div class="flex items-center justify-between text-iic-600 mb-2">
+              <i class="fa-solid fa-users text-lg"></i>
+            </div>
+            <div id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0</div>
+            <div class="text-xs text-slate-500 font-arabic mt-0.5" data-i18n="kTotal">Total participants</div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-50 to-white border border-blue-100">
+            <div class="flex items-center justify-between text-blue-600 mb-2">
+              <i class="fa-solid fa-globe text-lg"></i>
+            </div>
+            <div id="kpi-countries" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0</div>
+            <div class="text-xs text-slate-500 font-arabic mt-0.5" data-i18n="kCountries">Countries</div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-white border border-amber-100">
+            <div class="flex items-center justify-between text-amber-600 mb-2">
+              <i class="fa-solid fa-chart-line text-lg"></i>
+            </div>
+            <div id="kpi-average" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0%</div>
+            <div class="text-xs text-slate-500 font-arabic mt-0.5" data-i18n="kAvg">Average score</div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-purple-50 to-white border border-purple-100">
+            <div class="flex items-center justify-between text-purple-600 mb-2">
+              <i class="fa-solid fa-trophy text-lg"></i>
+            </div>
+            <div id="kpi-perfect" class="text-2xl sm:text-3xl font-extrabold text-slate-800">0</div>
+            <div class="text-xs text-slate-500 font-arabic mt-0.5" data-i18n="kPerfect">Perfect scores</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Country Breakdown + Participants Records Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+        <!-- Nationalities Breakdown -->
+        <div class="glass-card rounded-3xl shadow-lg shadow-iic-900/5 border border-iic-100 p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-800 font-arabic flex items-center gap-2">
+              <i class="fa-solid fa-flag text-iic-500"></i>
+              <span data-i18n="byCountry">Participants by country</span>
+            </h3>
+          </div>
+          <div id="country-breakdown-list" class="space-y-3 max-h-[420px] overflow-y-auto custom-scroll pe-1">
+            <!-- Dynamic country bars -->
+          </div>
+        </div>
+
+        <!-- Participants Detailed List (Table on Desktop + Cards on Mobile) -->
+        <div class="lg:col-span-2 glass-card rounded-3xl shadow-lg shadow-iic-900/5 border border-iic-100 p-5 sm:p-6 flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h3 class="font-bold text-slate-800 font-arabic flex items-center gap-2">
+              <i class="fa-solid fa-table-list text-iic-500"></i>
+              <span data-i18n="log">Participants and results</span>
+            </h3>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div class="relative flex-1 sm:w-48">
+                <i class="fa-solid fa-magnifying-glass absolute start-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input id="admin-search" type="text" oninput="renderAdminDashboard()"
+                  data-i18n-placeholder="searchPh" placeholder="Search name / country..."
+                  class="w-full ps-8 pe-3 py-2.5 sm:py-2 text-base sm:text-xs rounded-xl border border-slate-200 bg-white focus:border-iic-500 outline-none" />
+              </div>
+              <select id="admin-country-filter" onchange="renderAdminDashboard()"
+                class="py-2.5 sm:py-2 px-2.5 text-base sm:text-xs rounded-xl border border-slate-200 focus:border-iic-500 outline-none bg-white font-medium text-slate-700">
+                <option value="ALL">All Countries</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Desktop Table View (md and up) -->
+          <div class="hidden md:block overflow-x-auto flex-1">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 px-3 font-bold">#</th>
+                  <th class="py-2.5 px-3 font-bold" data-i18n="thName">Name</th>
+                  <th class="py-2.5 px-3 font-bold" data-i18n="thCountry">Nationality</th>
+                  <th class="py-2.5 px-3 font-bold text-center" data-i18n="thScore">Score</th>
+                  <th class="py-2.5 px-3 font-bold" data-i18n="thTime">Time</th>
+                  <th class="py-2.5 px-2 text-end"></th>
+                </tr>
+              </thead>
+              <tbody id="admin-table-body" class="divide-y divide-slate-100 text-sm">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Mobile Card View (phones & small tablets) -->
+          <div id="admin-mobile-cards" class="md:hidden space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="py-5 text-center text-xs text-slate-400">
+    <p>© <span id="footer-year"></span> <span data-i18n="footer"></span></p>
+  </footer>
+
+  <!-- ==================== MODAL 1: ADMIN PIN GATE ==================== -->
+  <div data-page="admin" id="modal-admin-pin" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 fade-in border border-iic-100">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div id="admin-pin-logo-slot" class="w-11 h-11 rounded-xl bg-iic-50 border border-iic-200 p-1.5 flex items-center justify-center shrink-0"></div>
+          <div>
+            <h3 class="font-bold text-slate-800 font-arabic" data-i18n="gateTitle">Admin sign-in</h3>
+            <p class="text-[11px] text-slate-400" data-i18n="org"></p>
+          </div>
+        </div>
+        <button onclick="closeAdminGate()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 mb-4 font-arabic">
+        <span data-i18n="gateText"></span> <span id="test-pin-hint" class="inline-block whitespace-nowrap">(<span data-i18n="testPin"></span> <span class="font-mono font-bold text-iic-700 bg-iic-50 px-1.5 py-0.5 rounded">1234</span>)</span>
+      </p>
+
+      <form id="admin-pin-form" class="space-y-3">
+        <input id="admin-pin-input" type="password" maxlength="60" autocomplete="off" data-i18n-placeholder="pin" placeholder="PIN"
+          class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-iic-500 outline-none text-center text-lg font-semibold tracking-widest placeholder:font-normal placeholder:tracking-normal" />
+        <p id="admin-pin-error" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+        <button type="submit"
+          class="w-full py-3 rounded-2xl bg-iic-600 hover:bg-iic-700 text-white font-bold text-sm shadow-md transition" data-i18n="unlock">Open dashboard</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: DELETE CONFIRMATION ==================== -->
+  <div data-page="admin" id="modal-confirm-delete" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 fade-in border border-red-100 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3 text-xl">
+        <i class="fa-solid fa-trash-can"></i>
+      </div>
+      <h3 class="font-bold text-slate-800 font-arabic text-lg" data-i18n="delTitle">Delete this entry?</h3>
+      <p id="delete-target-label" class="text-xs text-slate-500 mt-1 mb-5"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="closeDeleteModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm" data-i18n="cancel">Cancel</button>
+        <button onclick="confirmDeleteEntry()" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm" data-i18n="del">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-5 end-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-2xl fade-in">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-limegold"></i>
+    <span id="toast-text"></span>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC & CLOUD SYNC ==================== -->
+  <script type="module">
+    /* =====================================================================
+     * 1. CRISP VECTOR LOGO GENERATOR (Islamic Information Center - IIC)
+     * Faithful high-resolution SVG reconstruction of the IIC logo:
+     * Two tall domed minarets ("I" "I") + domed structure with "C" cutout
+     * and crescent finial, lime-gold architectural motifs, and clean text.
+     * ===================================================================== */
+    function generateIICLogoSVG({ showText = true, idSuffix = 'main' } = {}) {
+      const gradId = `iicGreenGrad-${idSuffix}`;
+      const viewBox = showText ? '0 0 340 318' : '25 28 286 245';
+
+      // Helper to render small lime-gold arched dome windows
+      const renderWindows = (startX, count, step, yBase, width = 4.6, height = 11) => {
+        let out = '';
+        for (let i = 0; i < count; i++) {
+          const x = startX + i * step;
+          out += `<path d="M ${x} ${yBase} L ${x} ${yBase - height + 3} Q ${x + width / 2} ${yBase - height - 2} ${x + width} ${yBase - height + 3} L ${x + width} ${yBase} Z" fill="#D5E83A"/>`;
+        }
+        return out;
+      };
+
+      // Helper to render the geometric diamond/lattice ornamental band
+      const renderOrnamentBand = (x, y, width) => {
+        let diamonds = '';
+        const step = 6.2;
+        const count = Math.floor((width - 4) / step);
+        const startX = x + (width - count * step) / 2;
+        for (let i = 0; i < count; i++) {
+          const cx = startX + i * step + step / 2;
+          diamonds += `<polygon points="${cx},${y + 1} ${cx + 2.3},${y + 3.2} ${cx},${y + 5.4} ${cx - 2.3},${y + 3.2}" fill="#4A892D"/>`;
+        }
+        return `
+          <rect x="${x}" y="${y}" width="${width}" height="6.4" fill="#D5E83A"/>
+          ${diamonds}
+        `;
+      };
+
+      // Helper to render one tall "I" minaret pillar
+      const renderMinaret = (x) => {
+        const w = 62;
+        const cx = x + w / 2;
+        return `
+          <!-- Pillar Shaft -->
+          <rect x="${x}" y="102" width="${w}" height="162" rx="1" fill="url(#${gradId})"/>
+          <!-- Top Rim & Ornamental Bands -->
+          <rect x="${x - 1}" y="101" width="${w + 2}" height="3.2" fill="#D5E83A"/>
+          ${renderOrnamentBand(x, 114, w)}
+          <!-- Pointed Islamic Dome -->
+          <path d="M ${x + 3} 102 C ${x + 3} 72, ${x + 15} 54, ${cx} 50 C ${x + w - 15} 54, ${x + w - 3} 72, ${x + w - 3} 102 Z" fill="url(#${gradId})"/>
+          <!-- Dome Base Arched Windows -->
+          ${renderWindows(x + 8.5, 6, 8.2, 97, 4.4, 11)}
+          <!-- Finial Spire -->
+          <line x1="${cx}" y1="51" x2="${cx}" y2="33" stroke="#4D8F30" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="${cx}" cy="43" r="3" fill="#4D8F30"/>
+        `;
+      };
+
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" class="w-full h-auto block" role="img" aria-label="Islamic Information Center Logo">
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#5AA037"/>
+              <stop offset="100%" stop-color="#48872C"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Letter I (Left Minaret) -->
+          ${renderMinaret(42)}
+
+          <!-- Letter I (Middle Minaret) -->
+          ${renderMinaret(116)}
+
+          <!-- Letter C (Right Domed Structure with Clean Circular Cutout) -->
+          <!-- Pure path geometry so it works on any background without mask artifacts -->
+          <path d="M 192 154 L 294 154 L 294 192.05 A 41 41 0 1 0 294 247.95 L 294 264 L 192 264 Z" fill="url(#${gradId})"/>
+
+          <!-- C Structure Ornamental Bands -->
+          <rect x="191" y="153" width="104" height="3.2" fill="#D5E83A"/>
+          ${renderOrnamentBand(192, 165, 102)}
+
+          <!-- Wide Dome on C -->
+          <path d="M 195 154 C 197 126, 214 111, 243 108 C 272 111, 289 126, 291 154 Z" fill="url(#${gradId})"/>
+
+          <!-- Dome Base Arched Windows on C -->
+          ${renderWindows(203, 9, 9.4, 149, 4.4, 10.5)}
+
+          <!-- Crescent Moon Finial on C -->
+          <line x1="243" y1="109" x2="243" y2="91" stroke="#4D8F30" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="243" cy="100" r="3.2" fill="#4D8F30"/>
+          <path d="M 233 75 A 11.5 11.5 0 1 0 253 75 A 10.2 10.2 0 1 1 233 75 Z" fill="#4D8F30"/>
+
+          ${showText ? `
+            <!-- Clean Brand Typography -->
+            <text x="168" y="295" text-anchor="middle" fill="#4C8D30"
+              font-family="Inter, Arial, Helvetica, sans-serif" font-size="22.5" font-weight="700" letter-spacing="-0.2">
+              Islamic Information Center
+            </text>
+          ` : ''}
+        </svg>
+      `;
+    }
+
+    // Mount the crisp vector logos across the UI
+    document.getElementById('header-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'hdr' });
+    document.getElementById('hero-logo-slot').innerHTML = generateIICLogoSVG({ showText: true, idSuffix: 'hero' });
+    document.getElementById('thankyou-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'ty' });
+    document.getElementById('admin-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'admin' });
+    document.getElementById('admin-pin-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'pin' });
+    /* =====================================================================
+     * 1B. LANGUAGES  key: [English, Arabic]
+     * ===================================================================== */
+    const TEXT = {
+      namePh: ["What is your name?", "ما اسمك؟"],
+      language: ["Language", "اللغة"],
+      close: ["Close", "إغلاق"],
+      flagNote: ["Flag designs are approximate and for guidance only.", "أشكال الأعلام تقريبية وللتوضيح فقط."],
+      countrySearchPh: ["Search country or city...", "ابحث بالدولة أو المدينة..."],
+      org: ["Islamic Information Center", "مركز المعلومات الإسلامي"],
+      formName: ["Quick Knowledge Form", "نموذج المعرفة السريع"],
+      adminName: ["Admin Dashboard", "لوحة الإدارة"],
+      heroTag: ["Sultanate of Oman • Interactive Experience", "سلطنة عُمان • تجربة تفاعلية"],
+      heroTitle: ["Discover Heritage & Wisdom", "اكتشف التراث والحكمة"],
+      heroText: ["Share your responses in our quick 10-question form about Jabreen Castle and Islamic knowledge.", "شاركنا إجاباتك في نموذج سريع من 10 أسئلة عن حصن جبرين والمعرفة الإسلامية."],
+      f1: ["10 Questions", "10 أسئلة"],
+      f2: ["~2 Minutes", "دقيقتان تقريبًا"],
+      f3: ["Quick Form", "نموذج سريع"],
+      step1: ["Step 1 of 2 • Quick Check-In", "الخطوة 1 من 2 • تسجيل سريع"],
+      welcome: ["Welcome!", "أهلًا وسهلًا!"],
+      welcomeText: ["Enter your name and nationality to begin the quick form.", "اكتب اسمك وجنسيتك لبدء النموذج."],
+      nameLabel: ["Full Name", "الاسم الكامل"],
+      countryLabel: ["Nationality", "الجنسية"],
+      countryPh: ["Select your country", "اختر دولتك"],
+      searchPh: ["Search name / country...", "ابحث بالاسم أو الدولة..."],
+      start: ["Start Form", "ابدأ النموذج"],
+      keys: ["Keys 1-4 • Enter", "المفاتيح 1-4 • Enter"],
+      back: ["Back", "رجوع"],
+      tyText: ["We truly appreciate your time and interest in learning about Islam and Omani heritage.", "نقدّر وقتك واهتمامك بالتعرّف على الإسلام والتراث العُماني."],
+      tyVisit: ["We are glad you took part!", "سعدنا بمشاركتك!"],
+      tyHosts: ["Feel free to speak with our hosts at the Islamic Information Center if you have any questions or would like complimentary booklets.", "فريق المركز في خدمتك لأي سؤال، والكتيبات المجانية متوفرة لمن يرغب."],
+      newP: ["New Participant", "مشارك جديد"],
+      dashTitle: ["Dashboard & Statistics", "لوحة الإدارة والإحصائيات"],
+      dashSub: ["Participants, countries and results, live", "متابعة المشاركين والدول والنتائج أولًا بأول"],
+      export: ["Export Excel", "تصدير Excel"],
+      copy: ["Copy report", "نسخ التقرير"],
+      toForm: ["Form page", "صفحة النموذج"],
+      kTotal: ["Total participants", "إجمالي المشاركين"],
+      kCountries: ["Countries", "عدد الدول"],
+      kAvg: ["Average score", "متوسط النتائج"],
+      kPerfect: ["Perfect scores", "علامة كاملة"],
+      byCountry: ["Participants by country", "المشاركون حسب الدولة"],
+      log: ["Participants and results", "سجل المشاركين ونتائجهم"],
+      thName: ["Name", "الاسم"],
+      thCountry: ["Nationality", "الجنسية"],
+      thScore: ["Score", "النتيجة"],
+      thTime: ["Time", "الوقت"],
+      footer: ["Islamic Information Center • Sultanate of Oman", "مركز المعلومات الإسلامي • سلطنة عُمان"],
+      gateTitle: ["Admin sign-in", "دخول لوحة الإدارة"],
+      gateText: ["Enter the PIN to see participants and results.", "أدخل الرمز للوصول إلى المشاركين ونتائجهم."],
+      testPin: ["Test PIN:", "رمز التجربة:"],
+      pin: ["PIN", "الرمز"],
+      unlock: ["Open dashboard", "دخول"],
+      delTitle: ["Delete this entry?", "حذف سجل المشارك؟"],
+      cancel: ["Cancel", "إلغاء"],
+      del: ["Delete", "حذف"],
+      titleMain: ["Islamic Information Center — Quick Knowledge Form", "مركز المعلومات الإسلامي — نموذج المعرفة السريع"],
+      titleAdmin: ["Admin Dashboard — Islamic Information Center", "لوحة الإدارة — مركز المعلومات الإسلامي"],
+      sending: ["Sending your response...", "جارٍ إرسال إجاباتك..."],
+      sent: ["Response Submitted Successfully", "تم إرسال إجاباتك بنجاح"],
+      waiting: ["Saved on this phone. Reopen this page online to send it", "محفوظة في جوالك. افتح الصفحة مع وجود الإنترنت لإرسالها"],
+      notSent: ["Could not send your response", "تعذر إرسال إجاباتك"],
+      errName: ["Please enter your name (at least 2 characters).", "اكتب اسمك (حرفان على الأقل)."],
+      errCountry: ["Please select or type your nationality.", "اختر جنسيتك أو اكتبها."],
+      use: ["Use", "استخدم"],
+      other: ["Other", "أخرى"],
+      qBadge: ["Question {n} of {t}", "السؤال {n} من {t}"],
+      mc: ["Multiple Choice", "اختيار من متعدد"],
+      tf: ["True or False", "صح أو خطأ"],
+      next: ["Next Question", "السؤال التالي"],
+      submit: ["Submit Form", "إرسال النموذج"],
+      thanks: ["Thank You, {n}!", "شكرًا لك، {n}!"],
+      on: ["Google Sheet • Connected", "جوجل شيت • متصل"],
+      off: ["Reconnecting...", "انقطع الاتصال، جارٍ إعادة المحاولة"],
+      testMode: ["Test mode • this device only", "وضع التجربة • هذا الجهاز فقط"],
+      ready: ["Ready", "جاهز"],
+      wrong_pin: ["Incorrect PIN", "الرمز غير صحيح"],
+      locked: ["Too many attempts. Try again in 10 minutes", "محاولات كثيرة، جرّب بعد 10 دقائق"],
+      pin_not_set: ["Set ADMIN_PIN in the sheet script first", "غيّر ADMIN_PIN في سكربت الشيت أولًا"],
+      noSheet: ["Could not reach the sheet", "تعذر الاتصال بالشيت"],
+      allCountries: ["All countries", "كل الدول"],
+      avg: ["avg", "المتوسط"],
+      noneYet: ["No participants yet. Countries appear here after the first response.", "لا يوجد مشاركون بعد. ستظهر الدول هنا بعد أول مشاركة."],
+      noMatch: ["No matching results.", "لا توجد نتائج مطابقة."],
+      participant: ["Participant: {n}", "المشارك: {n}"],
+      deleted: ["Entry deleted", "تم حذف السجل"],
+      delFail: ["Could not delete entry", "تعذر حذف السجل"],
+      noExport: ["No participant records to export yet", "لا توجد سجلات للتصدير بعد"],
+      exported: ["Excel file downloaded", "تم تنزيل ملف Excel"],
+      copied: ["Summary report copied", "تم نسخ التقرير"],
+      copyFail: ["Unable to copy report", "تعذر نسخ التقرير"],
+      rTitle: ["Islamic Information Center — Summary Report", "مركز المعلومات الإسلامي — ملخص النتائج"],
+      rBy: ["Participants by nationality:", "المشاركون حسب الجنسية:"]
+    };
+    // More visitor languages. A missing key falls back to English.
+    // q: the 10 questions in order; opts: answers for questions 1 and 6.
+    const MORE_LANGS = {
+      ur: {
+        language: "زبان", close: "بند کریں", formName: "فوری معلوماتی فارم",
+        heroTag: "سلطنتِ عمان • ایک دلچسپ تجربہ", heroTitle: "ورثہ اور حکمت دریافت کریں",
+        heroText: "جبرین قلعے اور اسلامی معلومات کے بارے میں 10 سوالات کے مختصر فارم میں اپنے جوابات دیں۔",
+        f1: "10 سوالات", f2: "تقریباً 2 منٹ", f3: "مختصر فارم",
+        step1: "مرحلہ 1 از 2 • فوری اندراج", welcome: "خوش آمدید!", welcomeText: "فارم شروع کرنے کے لیے اپنا نام اور قومیت درج کریں۔",
+        nameLabel: "پورا نام", namePh: "آپ کا نام کیا ہے؟", countryLabel: "قومیت", countryPh: "اپنا ملک منتخب کریں",
+        countrySearchPh: "ملک یا شہر تلاش کریں...", flagNote: "جھنڈوں کی شکلیں تخمینی اور صرف رہنمائی کے لیے ہیں۔",
+        start: "فارم شروع کریں", keys: "بٹن 1-4 • Enter", back: "واپس", next: "اگلا سوال", submit: "فارم جمع کریں",
+        qBadge: "سوال {n} از {t}", mc: "درست جواب چنیں", tf: "صحیح یا غلط", yes: "صحیح", no: "غلط",
+        thanks: "شکریہ، {n}!", tyText: "اسلام اور عمانی ورثے کو جاننے میں آپ کی دلچسپی اور وقت کی ہم قدر کرتے ہیں۔",
+        tyVisit: "آپ کی شرکت سے ہمیں خوشی ہوئی!",
+        tyHosts: "اگر آپ کا کوئی سوال ہو یا مفت کتابچے چاہییں تو بلا جھجھک ہمارے میزبانوں سے بات کریں۔",
+        newP: "نیا شریک", sending: "آپ کے جوابات بھیجے جا رہے ہیں...", sent: "آپ کے جوابات کامیابی سے بھیج دیے گئے",
+        waiting: "اس فون میں محفوظ ہے۔ بھیجنے کے لیے انٹرنیٹ کے ساتھ یہ صفحہ دوبارہ کھولیں", notSent: "آپ کے جوابات نہیں بھیجے جا سکے",
+        errName: "براہِ کرم اپنا نام درج کریں (کم از کم 2 حروف)۔", errCountry: "براہِ کرم اپنی قومیت منتخب کریں۔", use: "استعمال کریں", other: "دیگر",
+        q: [
+          "جبرین قلعہ ایک تاریخی محل ہے جو فن، سائنس اور اسلامی علوم کے لیے وقف تھا۔ اسے امام بلعرب بن سلطان نے کس صدی میں تعمیر کیا؟",
+          "اسلام کی بنیاد خالق، اللہ، کی وحدانیت پر ایمان اور اس کی اس ہدایت کی مکمل اطاعت پر ہے جو اس کے آخری رسول محمد ﷺ کے ذریعے نازل ہوئی۔",
+          "عربی بولنے والے مسلمان، عیسائی اور یہودی خدا کا ذکر کرتے ہوئے «اللہ» کہتے ہیں۔",
+          "اسلام میں قرآن کا خطاب صرف عرب میں رہنے والے لوگوں سے ہے۔",
+          "«زندگی کا مقصد» جاننا اس زندگی کی دوسری ضروریات اور خواہشات پوری کرنے سے زیادہ اہم ہے۔",
+          "موت کے بعد اور دوبارہ زندہ کیے جانے سے پہلے کا مرحلہ کیا کہلاتا ہے؟",
+          "اذان میں مسلمانوں کو نماز اور کامیابی کی طرف بلایا جاتا ہے («حی علی الصلاۃ» اور «حی علی الفلاح»)۔",
+          "خدا کی سچی وحی کو اپنے پیغام میں اور خدا کی بنائی ہوئی کائنات کے ساتھ تضاد سے پاک ہونا چاہیے۔",
+          "خدا کی سچی وحی کو یہ بتانا چاہیے کہ خدا کون ہے، اس نے ہمیں کیوں پیدا کیا اور اس زندگی کے بعد کیا ہوگا۔",
+          "قرآن ایسی قدیم عربی میں نازل ہوا جو آج کوئی نہیں بولتا۔"
+        ],
+        opts: { 1: ["پندرہویں صدی", "سولہویں صدی", "سترہویں صدی", "انیسویں صدی"], 6: ["دنیا", "برزخ", "آخرت", "جنت"] }
+      },
+      hi: {
+        language: "भाषा", close: "बंद करें", formName: "त्वरित ज्ञान फ़ॉर्म",
+        heroTag: "ओमान सल्तनत • एक रोचक अनुभव", heroTitle: "विरासत और ज्ञान को जानें",
+        heroText: "जबरीन किले और इस्लामी ज्ञान के बारे में 10 सवालों के छोटे फ़ॉर्म में अपने जवाब दें।",
+        f1: "10 सवाल", f2: "लगभग 2 मिनट", f3: "छोटा फ़ॉर्म",
+        step1: "चरण 1 / 2 • त्वरित पंजीकरण", welcome: "स्वागत है!", welcomeText: "फ़ॉर्म शुरू करने के लिए अपना नाम और राष्ट्रीयता भरें।",
+        nameLabel: "पूरा नाम", namePh: "आपका नाम क्या है?", countryLabel: "राष्ट्रीयता", countryPh: "अपना देश चुनें",
+        countrySearchPh: "देश या शहर खोजें...", flagNote: "झंडों की आकृतियाँ अनुमानित हैं और केवल पहचान के लिए हैं।",
+        start: "फ़ॉर्म शुरू करें", keys: "कुंजियाँ 1-4 • Enter", back: "पीछे", next: "अगला सवाल", submit: "फ़ॉर्म जमा करें",
+        qBadge: "सवाल {n} / {t}", mc: "सही उत्तर चुनें", tf: "सही या गलत", yes: "सही", no: "गलत",
+        thanks: "धन्यवाद, {n}!", tyText: "इस्लाम और ओमान की विरासत को जानने में आपकी रुचि और समय के लिए हम आभारी हैं।",
+        tyVisit: "आपके भाग लेने से हमें खुशी हुई!",
+        tyHosts: "कोई सवाल हो या मुफ़्त पुस्तिकाएँ चाहिए हों, तो बेझिझक हमारे मेज़बानों से बात करें।",
+        newP: "नया प्रतिभागी", sending: "आपके जवाब भेजे जा रहे हैं...", sent: "आपके जवाब सफलतापूर्वक भेज दिए गए",
+        waiting: "इस फ़ोन में सहेजा गया। भेजने के लिए इंटरनेट के साथ यह पेज फिर खोलें", notSent: "आपके जवाब नहीं भेजे जा सके",
+        errName: "कृपया अपना नाम लिखें (कम से कम 2 अक्षर)।", errCountry: "कृपया अपनी राष्ट्रीयता चुनें।", use: "यह लिखें:", other: "अन्य",
+        q: [
+          "जबरीन किला कला, विज्ञान और इस्लामी विद्या को समर्पित एक ऐतिहासिक महल है। इमाम बिलअरब बिन सुल्तान ने इसे किस सदी में बनवाया था?",
+          "इस्लाम सृष्टिकर्ता अल्लाह के एक होने पर विश्वास और उनके अंतिम रसूल मुहम्मद के माध्यम से भेजे गए मार्गदर्शन के पूर्ण पालन पर आधारित है।",
+          "अरबी बोलने वाले मुसलमान, ईसाई और यहूदी ईश्वर की बात करते समय “अल्लाह” कहते हैं।",
+          "इस्लाम में क़ुरआन केवल अरब में रहने वाले लोगों के लिए है।",
+          "“जीवन का उद्देश्य” जानना इस जीवन की अन्य ज़रूरतों और इच्छाओं को पूरा करने से अधिक महत्वपूर्ण है।",
+          "मृत्यु के बाद और फिर से जीवित किए जाने से पहले की अवस्था को क्या कहते हैं?",
+          "अज़ान में मुसलमानों को नमाज़ और सफलता की ओर बुलाया जाता है (“हय्या अलस्सलाह” और “हय्या अलल फ़लाह”)।",
+          "ईश्वर की सच्ची वाणी को अपने संदेश में और ईश्वर के बनाए ब्रह्मांड के साथ विरोधाभास से मुक्त होना चाहिए।",
+          "ईश्वर की सच्ची वाणी को बताना चाहिए कि ईश्वर कौन है, उसने हमें क्यों बनाया और इस जीवन के बाद क्या होगा।",
+          "क़ुरआन ऐसी प्राचीन अरबी में उतरा जिसे आज कोई नहीं बोलता।"
+        ],
+        opts: { 1: ["15वीं सदी", "16वीं सदी", "17वीं सदी", "19वीं सदी"], 6: ["दुनिया", "बरज़ख़", "आख़िरत", "जन्नत"] }
+      },
+      bn: {
+        language: "ভাষা", close: "বন্ধ করুন", formName: "সংক্ষিপ্ত জ্ঞান ফর্ম",
+        heroTag: "ওমান সালতানাত • একটি আনন্দময় অভিজ্ঞতা", heroTitle: "ঐতিহ্য ও প্রজ্ঞা আবিষ্কার করুন",
+        heroText: "জাবরিন দুর্গ ও ইসলামি জ্ঞান নিয়ে ১০টি প্রশ্নের ছোট ফর্মে আপনার উত্তর দিন।",
+        f1: "১০টি প্রশ্ন", f2: "প্রায় ২ মিনিট", f3: "ছোট ফর্ম",
+        step1: "ধাপ 1 / 2 • দ্রুত নিবন্ধন", welcome: "স্বাগতম!", welcomeText: "ফর্ম শুরু করতে আপনার নাম ও জাতীয়তা লিখুন।",
+        nameLabel: "পূর্ণ নাম", namePh: "আপনার নাম কী?", countryLabel: "জাতীয়তা", countryPh: "আপনার দেশ বেছে নিন",
+        countrySearchPh: "দেশ বা শহর খুঁজুন...", flagNote: "পতাকার আকৃতি আনুমানিক, শুধু চেনার সুবিধার জন্য।",
+        start: "ফর্ম শুরু করুন", keys: "কী 1-4 • Enter", back: "পেছনে", next: "পরের প্রশ্ন", submit: "ফর্ম জমা দিন",
+        qBadge: "প্রশ্ন {n} / {t}", mc: "সঠিক উত্তর বাছুন", tf: "সত্য বা মিথ্যা", yes: "সত্য", no: "মিথ্যা",
+        thanks: "ধন্যবাদ, {n}!", tyText: "ইসলাম ও ওমানের ঐতিহ্য জানতে আপনার আগ্রহ ও সময়ের জন্য আমরা কৃতজ্ঞ।",
+        tyVisit: "আপনার অংশগ্রহণে আমরা আনন্দিত!",
+        tyHosts: "কোনো প্রশ্ন থাকলে বা বিনামূল্যের পুস্তিকা চাইলে নির্দ্বিধায় আমাদের আয়োজকদের সঙ্গে কথা বলুন।",
+        newP: "নতুন অংশগ্রহণকারী", sending: "আপনার উত্তর পাঠানো হচ্ছে...", sent: "আপনার উত্তর সফলভাবে পাঠানো হয়েছে",
+        waiting: "এই ফোনে সংরক্ষিত আছে। পাঠাতে ইন্টারনেটসহ পেজটি আবার খুলুন", notSent: "আপনার উত্তর পাঠানো যায়নি",
+        errName: "অনুগ্রহ করে আপনার নাম লিখুন (কমপক্ষে ২ অক্ষর)।", errCountry: "অনুগ্রহ করে আপনার জাতীয়তা বেছে নিন।", use: "ব্যবহার করুন:", other: "অন্যান্য",
+        q: [
+          "জাবরিন দুর্গ শিল্প, বিজ্ঞান ও ইসলামি জ্ঞানচর্চার জন্য নিবেদিত একটি ঐতিহাসিক প্রাসাদ। ইমাম বিলআরব বিন সুলতান এটি কোন শতাব্দীতে নির্মাণ করেন?",
+          "ইসলামের ভিত্তি হলো স্রষ্টা আল্লাহর একত্বে বিশ্বাস এবং তাঁর শেষ রাসুল মুহাম্মদের মাধ্যমে অবতীর্ণ নির্দেশনার পূর্ণ আনুগত্য।",
+          "আরবিভাষী মুসলিম, খ্রিস্টান ও ইহুদিরা সৃষ্টিকর্তার কথা বলার সময় “আল্লাহ” বলেন।",
+          "ইসলামে কুরআন শুধু আরবে বসবাসকারী মানুষের জন্য।",
+          "“জীবনের উদ্দেশ্য” জানা এই জীবনের অন্যান্য প্রয়োজন ও ইচ্ছা পূরণের চেয়ে বেশি গুরুত্বপূর্ণ।",
+          "মৃত্যুর পরে এবং পুনরুত্থানের আগের পর্যায়কে কী বলা হয়?",
+          "আজানে মুসলিমদের নামাজ ও সফলতার দিকে ডাকা হয় (“হাইয়া আলাস সালাহ” ও “হাইয়া আলাল ফালাহ”)।",
+          "সৃষ্টিকর্তার সত্য ওহি নিজের বার্তায় এবং তাঁর সৃষ্ট মহাবিশ্বের সঙ্গে স্ববিরোধিতা থেকে মুক্ত হওয়া উচিত।",
+          "সৃষ্টিকর্তার সত্য ওহির ব্যাখ্যা করা উচিত তিনি কে, কেন আমাদের সৃষ্টি করেছেন এবং এই জীবনের পরে কী হবে।",
+          "কুরআন এমন প্রাচীন আরবিতে অবতীর্ণ হয়েছে যা আজ কেউ বলে না।"
+        ],
+        opts: { 1: ["১৫শ শতাব্দী", "১৬শ শতাব্দী", "১৭শ শতাব্দী", "১৯শ শতাব্দী"], 6: ["দুনিয়া", "বারযাখ", "আখিরাত", "জান্নাত"] }
+      },
+      ml: {
+        language: "ഭാഷ", close: "അടയ്ക്കുക", formName: "ലഘു വിജ്ഞാന ഫോം",
+        heroTag: "ഒമാൻ സുൽത്താനേറ്റ് • ഒരു നല്ല അനുഭവം", heroTitle: "പൈതൃകവും ജ്ഞാനവും അറിയൂ",
+        heroText: "ജബ്രീൻ കോട്ടയെയും ഇസ്ലാമിക അറിവിനെയും കുറിച്ചുള്ള 10 ചോദ്യങ്ങളുടെ ചെറിയ ഫോമിൽ നിങ്ങളുടെ ഉത്തരങ്ങൾ നൽകൂ.",
+        f1: "10 ചോദ്യങ്ങൾ", f2: "ഏകദേശം 2 മിനിറ്റ്", f3: "ചെറിയ ഫോം",
+        step1: "ഘട്ടം 1 / 2 • രജിസ്ട്രേഷൻ", welcome: "സ്വാഗതം!", welcomeText: "തുടങ്ങാൻ നിങ്ങളുടെ പേരും ദേശീയതയും നൽകുക.",
+        nameLabel: "മുഴുവൻ പേര്", namePh: "നിങ്ങളുടെ പേരെന്താണ്?", countryLabel: "ദേശീയത", countryPh: "രാജ്യം തിരഞ്ഞെടുക്കുക",
+        countrySearchPh: "രാജ്യം / നഗരം തിരയുക...", flagNote: "പതാകകളുടെ രൂപം ഏകദേശമാണ്, തിരിച്ചറിയാൻ മാത്രം.",
+        start: "ഫോം തുടങ്ങുക", keys: "കീകൾ 1-4 • Enter", back: "പിന്നോട്ട്", next: "അടുത്ത ചോദ്യം", submit: "ഫോം സമർപ്പിക്കുക",
+        qBadge: "ചോദ്യം {n} / {t}", mc: "ശരിയുത്തരം തിരഞ്ഞെടുക്കുക", tf: "ശരിയോ തെറ്റോ", yes: "ശരി", no: "തെറ്റ്",
+        thanks: "നന്ദി, {n}!", tyText: "ഇസ്ലാമിനെയും ഒമാനി പൈതൃകത്തെയും അറിയാനുള്ള നിങ്ങളുടെ താൽപ്പര്യത്തിനും സമയത്തിനും നന്ദി.",
+        tyVisit: "നിങ്ങൾ പങ്കെടുത്തതിൽ ഞങ്ങൾക്ക് സന്തോഷമുണ്ട്!",
+        tyHosts: "ചോദ്യങ്ങളുണ്ടെങ്കിലോ സൗജന്യ ലഘുലേഖകൾ വേണമെങ്കിലോ ഞങ്ങളുടെ ആതിഥേയരോട് സംസാരിക്കൂ.",
+        newP: "പുതിയ പങ്കാളി", sending: "ഉത്തരങ്ങൾ അയയ്ക്കുന്നു...", sent: "ഉത്തരങ്ങൾ വിജയകരമായി അയച്ചു",
+        waiting: "ഫോണിൽ സേവ് ചെയ്തു. അയയ്ക്കാൻ ഇന്റർനെറ്റുള്ളപ്പോൾ പേജ് വീണ്ടും തുറക്കുക", notSent: "ഉത്തരങ്ങൾ അയയ്ക്കാനായില്ല",
+        errName: "ദയവായി പേര് നൽകുക (കുറഞ്ഞത് 2 അക്ഷരം).", errCountry: "ദയവായി ദേശീയത തിരഞ്ഞെടുക്കുക.", use: "ഉപയോഗിക്കുക:", other: "മറ്റുള്ളവ",
+        q: [
+          "കല, ശാസ്ത്രം, ഇസ്ലാമിക പാണ്ഡിത്യം എന്നിവയ്ക്കായുള്ള ചരിത്രപ്രസിദ്ധമായ കൊട്ടാരമാണ് ജബ്രീൻ കോട്ട. ഇമാം ബിൽഅറബ് ബിൻ സുൽത്താൻ ഇത് നിർമ്മിച്ചത് ഏത് നൂറ്റാണ്ടിലാണ്?",
+          "സ്രഷ്ടാവായ അല്ലാഹുവിന്റെ ഏകത്വത്തിലുള്ള വിശ്വാസവും അന്ത്യദൂതനായ മുഹമ്മദിലൂടെ അവതരിച്ച മാർഗദർശനത്തോടുള്ള പൂർണ അനുസരണവുമാണ് ഇസ്ലാമിന്റെ അടിസ്ഥാനം.",
+          "അറബി സംസാരിക്കുന്ന മുസ്ലിംകളും ക്രിസ്ത്യാനികളും ജൂതരും ദൈവത്തെക്കുറിച്ച് പറയുമ്പോൾ “അല്ലാഹു” എന്ന് പറയുന്നു.",
+          "ഇസ്ലാമിൽ ഖുർആൻ അറേബ്യയിൽ ജീവിക്കുന്നവർക്ക് മാത്രമുള്ളതാണ്.",
+          "ഈ ജീവിതത്തിലെ മറ്റ് ആവശ്യങ്ങളും ആഗ്രഹങ്ങളും നിറവേറ്റുന്നതിനേക്കാൾ പ്രധാനമാണ് “ജീവിതലക്ഷ്യം” അറിയുന്നത്.",
+          "മരണശേഷവും ഉയിർത്തെഴുന്നേൽപ്പിന് മുമ്പുമുള്ള ഘട്ടത്തെ എന്താണ് വിളിക്കുന്നത്?",
+          "ബാങ്കിൽ (അദാൻ) മുസ്ലിംകളെ നമസ്കാരത്തിലേക്കും വിജയത്തിലേക്കും വിളിക്കുന്നു (“ഹയ്യ അലസ്സ്വലാഹ്”, “ഹയ്യ അലൽ ഫലാഹ്”).",
+          "ദൈവത്തിൽ നിന്നുള്ള യഥാർത്ഥ വെളിപാട് അതിന്റെ സന്ദേശത്തിലും ദൈവം സൃഷ്ടിച്ച പ്രപഞ്ചവുമായും വൈരുദ്ധ്യമില്ലാത്തതായിരിക്കണം.",
+          "ദൈവം ആരാണ്, എന്തിന് നമ്മെ സൃഷ്ടിച്ചു, ഈ ജീവിതത്തിന് ശേഷം എന്ത് എന്നിവ ദൈവത്തിൽ നിന്നുള്ള യഥാർത്ഥ വെളിപാട് വിശദീകരിക്കണം.",
+          "ഇന്ന് ആരും സംസാരിക്കാത്ത പുരാതന അറബിയിലാണ് ഖുർആൻ അവതരിച്ചത്."
+        ],
+        opts: { 1: ["പതിനഞ്ചാം നൂറ്റാണ്ട്", "പതിനാറാം നൂറ്റാണ്ട്", "പതിനേഴാം നൂറ്റാണ്ട്", "പത്തൊമ്പതാം നൂറ്റാണ്ട്"], 6: ["ദുൻയാ", "ബർസഖ്", "ആഖിറ", "ജന്ന"] }
+      },
+      sw: {
+        language: "Lugha", close: "Funga", formName: "Fomu Fupi ya Maarifa",
+        heroTag: "Usultani wa Oman • Uzoefu Shirikishi", heroTitle: "Gundua Urithi na Hekima",
+        heroText: "Tupe majibu yako katika fomu fupi ya maswali 10 kuhusu Ngome ya Jabreen na maarifa ya Kiislamu.",
+        f1: "Maswali 10", f2: "Dakika 2 hivi", f3: "Fomu fupi",
+        step1: "Hatua 1 kati ya 2 • Usajili", welcome: "Karibu!", welcomeText: "Andika jina na uraia wako ili kuanza.",
+        nameLabel: "Jina Kamili", namePh: "Jina lako nani?", countryLabel: "Uraia", countryPh: "Chagua nchi yako",
+        countrySearchPh: "Tafuta nchi au mji...", flagNote: "Maumbo ya bendera ni ya kukadiria, kwa mwongozo tu.",
+        start: "Anza Fomu", keys: "Vitufe 1-4 • Enter", back: "Rudi", next: "Swali Linalofuata", submit: "Tuma Fomu",
+        qBadge: "Swali {n} kati ya {t}", mc: "Chagua jibu sahihi", tf: "Kweli au Si kweli", yes: "Kweli", no: "Si kweli",
+        thanks: "Asante, {n}!", tyText: "Tunathamini muda wako na nia yako ya kujifunza kuhusu Uislamu na urithi wa Oman.",
+        tyVisit: "Tumefurahi kwa ushiriki wako!",
+        tyHosts: "Ukiwa na swali au ukihitaji vijitabu vya bure, zungumza na wenyeji wetu bila kusita.",
+        newP: "Mshiriki Mpya", sending: "Majibu yako yanatumwa...", sent: "Majibu yako yametumwa",
+        waiting: "Yamehifadhiwa kwenye simu hii. Fungua tena ukurasa huu ukiwa na intaneti ili kuyatuma", notSent: "Majibu yako hayakutumwa",
+        errName: "Tafadhali andika jina lako (angalau herufi 2).", errCountry: "Tafadhali chagua uraia wako.", use: "Tumia", other: "Nyingine",
+        q: [
+          "Ngome ya Jabreen ni kasri la kihistoria lililotengwa kwa ajili ya sanaa, sayansi na elimu ya Kiislamu. Ilijengwa na Imamu Bil'arab bin Sultan katika:",
+          "Uislamu umejengwa juu ya imani ya Upweke wa Muumba, Allah, na utii kamili kwa Mwongozo Wake ulioteremshwa kupitia mtume Wake wa mwisho, Muhammad.",
+          "Waislamu, Wakristo na Wayahudi wanaozungumza Kiarabu husema “Allah” wanapomtaja Mungu.",
+          "Katika Uislamu, Qur'ani inawahusu tu watu wanaoishi Arabuni.",
+          "Kujua “kusudi la maisha” ni muhimu zaidi kuliko kutimiza mahitaji na matamanio mengine ya maisha haya.",
+          "Hatua inayokuja baada ya kifo na kabla ya kufufuliwa inaitwa:",
+          "Katika Adhana, Waislamu huitwa kwenye sala na mafanikio (“Hayya 'alas-Salah” na “Hayya 'alal-Falah”).",
+          "Ufunuo wa kweli kutoka kwa Mungu haupaswi kuwa na mgongano ndani ya ujumbe wake wala na ulimwengu aliouumba Mungu.",
+          "Ufunuo wa kweli kutoka kwa Mungu unapaswa kueleza Mungu ni nani, kwa nini alituumba na nini cha kutarajia baada ya maisha haya.",
+          "Qur'ani iliteremshwa kwa Kiarabu cha kale ambacho hakuna anayekizungumza leo."
+        ],
+        opts: { 1: ["Karne ya 15", "Karne ya 16", "Karne ya 17", "Karne ya 19"], 6: ["Dunia", "Barzakh", "Akhera", "Pepo (Jannah)"] }
+      }
+    };
+    const isAr = () => uiLang() === 'ar';
+    function t(key, vars = {}) {
+      const text = isAr() ? TEXT[key][1] : (MORE_LANGS[uiLang()]?.[key] ?? TEXT[key][0]);
+      return text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+    }
+
+    function applyLang() {
+      const root = document.documentElement;
+      setPageLang();
+      renderLangMenu();
+      document.title = t(getRoute() === 'admin' ? 'titleAdmin' : 'titleMain');
+      document.querySelectorAll('[data-dir]').forEach(el => { el.dir = root.dir; });
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.title = t(el.dataset.i18nTitle);
+        el.setAttribute('aria-label', el.title);
+      });
+      hideRegisterError();
+      document.getElementById('admin-pin-error').classList.add('hidden');
+      toggleCountryList(false);
+      showSelectedCountry();
+      setBadge();
+      setSaveStatus();
+      if (session.answers.length) {
+        renderCurrentQuestion();
+        renderThankYou();
+      }
+      renderAdminDashboard();
+    }
+
+    const langButton = document.getElementById('lang-button');
+    const langMenu = document.getElementById('lang-menu');
+
+    function renderLangMenu() {
+      const list = getRoute() === 'admin' ? LANGS.filter(l => ADMIN_LANGS.includes(l.code)) : LANGS;
+      document.getElementById('lang-name').textContent = LANGS.find(l => l.code === uiLang()).name;
+      langMenu.innerHTML = list.map(l => {
+        const on = l.code === uiLang();
+        return `<button type="button" lang="${l.code}" data-lang="${l.code}" aria-pressed="${on}"
+          class="w-full px-3 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition ${on ? 'bg-iic-50 text-iic-800' : 'text-slate-700 hover:bg-slate-50'}">
+          <span>${l.name}</span>${on ? '<i class="fa-solid fa-check text-iic-600 text-xs"></i>' : ''}
+        </button>`;
+      }).join('');
+    }
+
+    function toggleLangMenu(open) {
+      langMenu.classList.toggle('hidden', !open);
+      langButton.setAttribute('aria-expanded', String(open));
+    }
+
+    langButton.addEventListener('click', () => toggleLangMenu(langMenu.classList.contains('hidden')));
+    langMenu.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-lang]');
+      if (!btn) return;
+      toggleLangMenu(false);
+      setLang(btn.dataset.lang);
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#lang-menu-wrap')) toggleLangMenu(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toggleLangMenu(false);
+    });
+
+    // Have the new letters ready before the reveal starts (waits 1.5 s at most)
+    function loadLangFont(code) {
+      const l = LANGS.find(x => x.code === code);
+      const link = addLangFont(l);
+      if (!link) return Promise.resolve();
+      const ready = new Promise(done => {
+        if (link.sheet) return done();
+        link.addEventListener('load', done);
+        link.addEventListener('error', done);
+      }).then(() => Promise.all(['400', '600', '700', '800'].map(w =>
+        document.fonts.load(`${w} 16px "${l.font.replaceAll('+', ' ')}"`, l.name))));
+      return Promise.race([ready, new Promise(done => setTimeout(done, 1500))]).catch(() => {});
+    }
+
+    let langBusy = false;
+    async function setLang(code) {
+      if (langBusy || code === uiLang()) return;
+      langBusy = true;
+      const root = document.documentElement;
+      const wait = (ms) => new Promise(done => setTimeout(done, ms));
+      const change = () => {
+        lang = code;
+        try { localStorage.setItem('iic_lang', lang); } catch {}
+        applyLang();
+        // The page's own entrance effects must not replay during the switch
+        document.getAnimations().forEach(a => {
+          if (a.animationName && a.animationName !== 'langFade') try { a.finish(); } catch {}
+        });
+      };
+      try {
+        await loadLangFont(code);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          change();
+        } else if (document.startViewTransition) {
+          await document.startViewTransition(change).finished;
+        } else {
+          root.classList.add('lang-out');
+          await wait(350);
+          change();
+          root.classList.remove('lang-out');
+          root.classList.add('lang-switch');
+          await wait(950);
+          root.classList.remove('lang-switch');
+        }
+      } finally {
+        langBusy = false;
+      }
+    }
+
+    document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+    /* =====================================================================
+     * 2. QUIZ QUESTIONS BANK (All 10 Questions & Verified Answers)
+     * ===================================================================== */
+    const QUIZ_QUESTIONS = [
+      {
+        id: 1,
+        type: 'mc',
+        question: "Jabreen Castle is a historical palace dedicated to art, science, and Islamic scholarship. It was built by Imam Bil'arab bin Sultan in the:",
+        questionAr: "حصن جبرين قصر تاريخي مخصص للفن والعلم والدراسات الإسلامية. بناه الإمام بلعرب بن سلطان في:",
+        options: [
+          { key: 'a', text: '15th Century', ar: 'القرن الخامس عشر' },
+          { key: 'b', text: '16th Century', ar: 'القرن السادس عشر' },
+          { key: 'c', text: '17th Century', ar: 'القرن السابع عشر' },
+          { key: 'd', text: '19th Century', ar: 'القرن التاسع عشر' }
+        ],
+        correct: 'c',
+        note: "Built around 1675 CE (17th Century), Jabreen Castle served as a renowned center of learning, art, astronomy, and Islamic scholarship in Oman."
+      },
+      {
+        id: 2,
+        type: 'tf',
+        question: "Islam is based on the belief in the Oneness of the Creator, Allah, and total obedience to His Guidance revealed through His last messenger, Muhammad.",
+        questionAr: "يقوم الإسلام على الإيمان بوحدانية الخالق، الله، والطاعة التامة لهديه الذي أوحاه إلى خاتم رسله محمد ﷺ.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'a',
+        note: "True — Tawhid (the absolute Oneness of God, Allah) and following His guidance are the core foundation of Islam."
+      },
+      {
+        id: 3,
+        type: 'tf',
+        question: "Arabic-speaking Muslims, Christians and Jews say Allah when speaking of God.",
+        questionAr: "المسلمون والمسيحيون واليهود الناطقون بالعربية يقولون «الله» عند الحديث عن الإله.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'a',
+        note: "True — 'Allah' is the Arabic word for God, used across Arabic-speaking Muslims, Christians, and Jews alike."
+      },
+      {
+        id: 4,
+        type: 'tf',
+        question: "In Islam, the Qur'an is directed only to people living in Arabia.",
+        questionAr: "في الإسلام، القرآن موجَّه فقط إلى الناس الذين يعيشون في الجزيرة العربية.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'b',
+        note: "False — In Islam, the message of the Qur'an is universal and addressed to all of humanity across all times and places."
+      },
+      {
+        id: 5,
+        type: 'tf',
+        question: 'Knowing the “purpose of life“ is more important than fulfilling other needs & desires of this life.',
+        questionAr: "معرفة «الغاية من الحياة» أهم من تلبية الاحتياجات والرغبات الأخرى في هذه الحياة.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'a',
+        note: "True — Understanding our purpose in life gives direction, meaning, and balance to all our worldly pursuits."
+      },
+      {
+        id: 6,
+        type: 'mc',
+        question: "The stage that comes after death and before resurrection is called:",
+        questionAr: "المرحلة التي تأتي بعد الموت وقبل البعث تسمى:",
+        options: [
+          { key: 'a', text: 'Dunya', ar: 'الدنيا' },
+          { key: 'b', text: 'Barzakh', ar: 'البرزخ' },
+          { key: 'c', text: 'Akhirah', ar: 'الآخرة' },
+          { key: 'd', text: 'Jannah', ar: 'الجنة' }
+        ],
+        correct: 'b',
+        note: "Barzakh literally means 'barrier' or 'intervening stage', referring to the transitional realm between death and the Day of Resurrection."
+      },
+      {
+        id: 7,
+        type: 'tf',
+        question: 'In the Azan (call to prayer), Muslims are called to prayer and success ("Hayya \'alas-Salah" and "Hayya \'alal-Falah").',
+        questionAr: "في الأذان، يُدعى المسلمون إلى الصلاة والفلاح («حي على الصلاة» و«حي على الفلاح»).",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'a',
+        note: "True — 'Hayya 'alas-Salah' means 'Come to prayer', and 'Hayya 'alal-Falah' means 'Come to success'."
+      },
+      {
+        id: 8,
+        type: 'tf',
+        question: "A true revelation from God should be free from contradiction within its message and with the universe God created.",
+        questionAr: "الوحي الحق من الله ينبغي أن يكون خاليًا من التناقض في رسالته ومع الكون الذي خلقه الله.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'a',
+        note: "True — Divine revelation is harmonious both internally and with the natural laws of the universe created by God."
+      },
+      {
+        id: 9,
+        type: 'tf',
+        question: "A true revelation from God should explain who God is, why He created us and what to expect after this life.",
+        questionAr: "الوحي الحق من الله ينبغي أن يبيّن من هو الله، ولماذا خلقنا، وماذا ينتظرنا بعد هذه الحياة.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'a',
+        note: "True — Clear revelation answers life's most fundamental questions: our Creator, our purpose, and our ultimate destiny."
+      },
+      {
+        id: 10,
+        type: 'tf',
+        question: "Qur’an was revealed in ancient Arabic that no body speaks today.",
+        questionAr: "نزل القرآن بلغة عربية قديمة لا يتحدث بها أحد اليوم.",
+        options: [
+          { key: 'a', text: 'True', ar: 'صح' },
+          { key: 'b', text: 'False', ar: 'خطأ' }
+        ],
+        correct: 'b',
+        note: "False — Arabic remains a living, widely spoken language today, and millions around the world read and understand the Qur'an in its original preserved text."
+      }
+    ];
+
+    /* =====================================================================
+     * 3. COUNTRIES / NATIONALITIES LIST (Comprehensive + Flags)
+     * ===================================================================== */
+    const COUNTRIES = [
+      ["af","Afghanistan","أفغانستان"],
+      ["al","Albania","ألبانيا"],
+      ["dz","Algeria","الجزائر"],
+      ["ad","Andorra","أندورا"],
+      ["ao","Angola","أنغولا"],
+      ["ag","Antigua & Barbuda","أنتيغوا وبربودا"],
+      ["ar","Argentina","الأرجنتين"],
+      ["am","Armenia","أرمينيا"],
+      ["au","Australia","أستراليا"],
+      ["at","Austria","النمسا"],
+      ["az","Azerbaijan","أذربيجان"],
+      ["bs","Bahamas","جزر البهاما"],
+      ["bh","Bahrain","البحرين"],
+      ["bd","Bangladesh","بنغلاديش"],
+      ["bb","Barbados","بربادوس"],
+      ["by","Belarus","بيلاروس"],
+      ["be","Belgium","بلجيكا"],
+      ["bz","Belize","بليز"],
+      ["bj","Benin","بنين"],
+      ["bt","Bhutan","بوتان"],
+      ["bo","Bolivia","بوليفيا"],
+      ["ba","Bosnia & Herzegovina","البوسنة والهرسك"],
+      ["bw","Botswana","بوتسوانا"],
+      ["br","Brazil","البرازيل"],
+      ["bn","Brunei","بروناي"],
+      ["bg","Bulgaria","بلغاريا"],
+      ["bf","Burkina Faso","بوركينا فاسو"],
+      ["bi","Burundi","بوروندي"],
+      ["cv","Cape Verde","الرأس الأخضر"],
+      ["kh","Cambodia","كمبوديا"],
+      ["cm","Cameroon","الكاميرون"],
+      ["ca","Canada","كندا"],
+      ["cf","Central African Republic","جمهورية أفريقيا الوسطى"],
+      ["td","Chad","تشاد"],
+      ["cl","Chile","تشيلي"],
+      ["cn","China","الصين"],
+      ["co","Colombia","كولومبيا"],
+      ["km","Comoros","جزر القمر"],
+      ["cg","Congo","الكونغو"],
+      ["cd","DR Congo","جمهورية الكونغو الديمقراطية"],
+      ["cr","Costa Rica","كوستاريكا"],
+      ["ci","Ivory Coast","ساحل العاج"],
+      ["hr","Croatia","كرواتيا"],
+      ["cu","Cuba","كوبا"],
+      ["cy","Cyprus","قبرص"],
+      ["cz","Czechia","التشيك"],
+      ["dk","Denmark","الدنمارك"],
+      ["dj","Djibouti","جيبوتي"],
+      ["dm","Dominica","دومينيكا"],
+      ["do","Dominican Republic","جمهورية الدومينيكان"],
+      ["ec","Ecuador","الإكوادور"],
+      ["eg","Egypt","مصر"],
+      ["sv","El Salvador","السلفادور"],
+      ["gq","Equatorial Guinea","غينيا الاستوائية"],
+      ["er","Eritrea","إريتريا"],
+      ["ee","Estonia","إستونيا"],
+      ["sz","Eswatini","إسواتيني"],
+      ["et","Ethiopia","إثيوبيا"],
+      ["fj","Fiji","فيجي"],
+      ["fi","Finland","فنلندا"],
+      ["fr","France","فرنسا"],
+      ["ga","Gabon","الغابون"],
+      ["gm","Gambia","غامبيا"],
+      ["ge","Georgia","جورجيا"],
+      ["de","Germany","ألمانيا"],
+      ["gh","Ghana","غانا"],
+      ["gr","Greece","اليونان"],
+      ["gd","Grenada","غرينادا"],
+      ["gt","Guatemala","غواتيمالا"],
+      ["gn","Guinea","غينيا"],
+      ["gw","Guinea-Bissau","غينيا بيساو"],
+      ["gy","Guyana","غيانا"],
+      ["ht","Haiti","هايتي"],
+      ["hn","Honduras","هندوراس"],
+      ["hu","Hungary","المجر"],
+      ["is","Iceland","آيسلندا"],
+      ["in","India","الهند"],
+      ["id","Indonesia","إندونيسيا"],
+      ["ir","Iran","إيران"],
+      ["iq","Iraq","العراق"],
+      ["ie","Ireland","أيرلندا"],
+      ["it","Italy","إيطاليا"],
+      ["jm","Jamaica","جامايكا"],
+      ["jp","Japan","اليابان"],
+      ["jo","Jordan","الأردن"],
+      ["kz","Kazakhstan","كازاخستان"],
+      ["ke","Kenya","كينيا"],
+      ["ki","Kiribati","كيريباتي"],
+      ["kp","North Korea","كوريا الشمالية"],
+      ["kr","South Korea","كوريا الجنوبية"],
+      ["kw","Kuwait","الكويت"],
+      ["kg","Kyrgyzstan","قيرغيزستان"],
+      ["la","Laos","لاوس"],
+      ["lv","Latvia","لاتفيا"],
+      ["lb","Lebanon","لبنان"],
+      ["ls","Lesotho","ليسوتو"],
+      ["lr","Liberia","ليبيريا"],
+      ["ly","Libya","ليبيا"],
+      ["li","Liechtenstein","ليختنشتاين"],
+      ["lt","Lithuania","ليتوانيا"],
+      ["lu","Luxembourg","لوكسمبورغ"],
+      ["mg","Madagascar","مدغشقر"],
+      ["mw","Malawi","ملاوي"],
+      ["my","Malaysia","ماليزيا"],
+      ["mv","Maldives","جزر المالديف"],
+      ["ml","Mali","مالي"],
+      ["mt","Malta","مالطا"],
+      ["mh","Marshall Islands","جزر مارشال"],
+      ["mr","Mauritania","موريتانيا"],
+      ["mu","Mauritius","موريشيوس"],
+      ["mx","Mexico","المكسيك"],
+      ["fm","Micronesia","ميكرونيزيا"],
+      ["md","Moldova","مولدوفا"],
+      ["mc","Monaco","موناكو"],
+      ["mn","Mongolia","منغوليا"],
+      ["me","Montenegro","الجبل الأسود"],
+      ["ma","Morocco","المغرب"],
+      ["mz","Mozambique","موزمبيق"],
+      ["mm","Myanmar","ميانمار"],
+      ["na","Namibia","ناميبيا"],
+      ["nr","Nauru","ناورو"],
+      ["np","Nepal","نيبال"],
+      ["nl","Netherlands","هولندا"],
+      ["nz","New Zealand","نيوزيلندا"],
+      ["ni","Nicaragua","نيكاراغوا"],
+      ["ne","Niger","النيجر"],
+      ["ng","Nigeria","نيجيريا"],
+      ["mk","North Macedonia","مقدونيا الشمالية"],
+      ["no","Norway","النرويج"],
+      ["om","Oman","عُمان"],
+      ["pk","Pakistan","باكستان"],
+      ["pw","Palau","بالاو"],
+      ["pa","Panama","بنما"],
+      ["pg","Papua New Guinea","بابوا غينيا الجديدة"],
+      ["py","Paraguay","باراغواي"],
+      ["pe","Peru","بيرو"],
+      ["ph","Philippines","الفلبين"],
+      ["pl","Poland","بولندا"],
+      ["pt","Portugal","البرتغال"],
+      ["qa","Qatar","قطر"],
+      ["ro","Romania","رومانيا"],
+      ["ru","Russia","روسيا"],
+      ["rw","Rwanda","رواندا"],
+      ["kn","St. Kitts & Nevis","سانت كيتس ونيفيس"],
+      ["lc","St. Lucia","سانت لوسيا"],
+      ["vc","St. Vincent & Grenadines","سانت فنسنت وجزر غرينادين"],
+      ["ws","Samoa","ساموا"],
+      ["sm","San Marino","سان مارينو"],
+      ["st","São Tomé & Príncipe","ساو تومي وبرينسيبي"],
+      ["sa","Saudi Arabia","المملكة العربية السعودية"],
+      ["sn","Senegal","السنغال"],
+      ["rs","Serbia","صربيا"],
+      ["sc","Seychelles","سيشل"],
+      ["sl","Sierra Leone","سيراليون"],
+      ["sg","Singapore","سنغافورة"],
+      ["sk","Slovakia","سلوفاكيا"],
+      ["si","Slovenia","سلوفينيا"],
+      ["sb","Solomon Islands","جزر سليمان"],
+      ["so","Somalia","الصومال"],
+      ["za","South Africa","جنوب أفريقيا"],
+      ["ss","South Sudan","جنوب السودان"],
+      ["es","Spain","إسبانيا"],
+      ["lk","Sri Lanka","سريلانكا"],
+      ["sd","Sudan","السودان"],
+      ["sr","Suriname","سورينام"],
+      ["se","Sweden","السويد"],
+      ["ch","Switzerland","سويسرا"],
+      ["sy","Syria","سوريا"],
+      ["tj","Tajikistan","طاجيكستان"],
+      ["tz","Tanzania","تنزانيا"],
+      ["th","Thailand","تايلاند"],
+      ["tl","Timor-Leste","تيمور الشرقية"],
+      ["tg","Togo","توغو"],
+      ["to","Tonga","تونغا"],
+      ["tt","Trinidad & Tobago","ترينيداد وتوباغو"],
+      ["tn","Tunisia","تونس"],
+      ["tr","Turkey","تركيا"],
+      ["tm","Turkmenistan","تركمانستان"],
+      ["tv","Tuvalu","توفالو"],
+      ["ug","Uganda","أوغندا"],
+      ["ua","Ukraine","أوكرانيا"],
+      ["ae","United Arab Emirates","الإمارات العربية المتحدة"],
+      ["gb","United Kingdom","المملكة المتحدة"],
+      ["us","United States","الولايات المتحدة"],
+      ["uy","Uruguay","أورغواي"],
+      ["uz","Uzbekistan","أوزبكستان"],
+      ["vu","Vanuatu","فانواتو"],
+      ["ve","Venezuela","فنزويلا"],
+      ["vn","Vietnam","فيتنام"],
+      ["ye","Yemen","اليمن"],
+      ["zm","Zambia","زامبيا"],
+      ["zw","Zimbabwe","زيمبابوي"],
+      ["ps","Palestine","فلسطين"],
+      ["va","Vatican City","الفاتيكان"],
+      ["xk","Kosovo","كوسوفو"],
+      ["tw","Taiwan","تايوان"],
+      // Territories
+      ["hk", "Hong Kong", "هونغ كونغ"],
+      ["mo", "Macau", "ماكاو"],
+      ["pr", "Puerto Rico", "بورتوريكو"],
+      ["gl", "Greenland", "غرينلاند"],
+      ["fo", "Faroe Islands", "جزر فارو"],
+      ["gi", "Gibraltar", "جبل طارق"],
+      ["bm", "Bermuda", "برمودا"],
+      ["ky", "Cayman Islands", "جزر كايمان"],
+      ["vg", "British Virgin Islands", "جزر فيرجن البريطانية"],
+      ["vi", "U.S. Virgin Islands", "جزر فيرجن الأمريكية"],
+      ["ai", "Anguilla", "أنغويلا"],
+      ["ms", "Montserrat", "مونتسرات"],
+      ["tc", "Turks & Caicos Islands", "جزر توركس وكايكوس"],
+      ["aw", "Aruba", "أروبا"],
+      ["cw", "Curaçao", "كوراساو"],
+      ["sx", "Sint Maarten", "سانت مارتن"],
+      ["bq", "Caribbean Netherlands", "هولندا الكاريبية"],
+      ["gp", "Guadeloupe", "غوادلوب"],
+      ["mq", "Martinique", "جزر المارتينيك"],
+      ["gf", "French Guiana", "غويانا الفرنسية"],
+      ["re", "Réunion", "روينيون"],
+      ["yt", "Mayotte", "مايوت"],
+      ["nc", "New Caledonia", "كاليدونيا الجديدة"],
+      ["pf", "French Polynesia", "بولينيزيا الفرنسية"],
+      ["pm", "St. Pierre & Miquelon", "سان بيير ومكويلون"],
+      ["bl", "St. Barthélemy", "سان بارتليمي"],
+      ["mf", "St. Martin", "سان مارتن"],
+      ["wf", "Wallis & Futuna", "جزر والس وفوتونا"],
+      ["gu", "Guam", "غوام"],
+      ["as", "American Samoa", "ساموا الأمريكية"],
+      ["mp", "Northern Mariana Islands", "جزر ماريانا الشمالية"],
+      ["ck", "Cook Islands", "جزر كوك"],
+      ["nu", "Niue", "نيوي"],
+      ["tk", "Tokelau", "توكيلاو"],
+      ["fk", "Falkland Islands", "جزر فوكلاند"],
+      ["sh", "St. Helena", "سانت هيلينا"],
+      ["je", "Jersey", "جيرسي"],
+      ["gg", "Guernsey", "غيرنزي"],
+      ["im", "Isle of Man", "جزيرة مان"],
+      ["ax", "Åland Islands", "جزر آلاند"],
+      ["nf", "Norfolk Island", "جزيرة نورفولك"]
+    ].map(([code, en, ar]) => ({ code, en, ar, flag: codeToEmoji(code) }));
+    const COUNTRY_BY_NAME = new Map(COUNTRIES.map(c => [c.en, c]));
+    COUNTRY_BY_NAME.set('Other', { code: '', en: 'Other', ar: 'أخرى', flag: '🌍' });
+
+    function codeToEmoji(code) {
+      return String.fromCodePoint(...[...code.toUpperCase()].map(ch => 0x1F1A5 + ch.charCodeAt(0)));
+    }
+
+    // Results always store the English name, so both languages count as one country
+    function countryLabel(name) {
+      const c = COUNTRY_BY_NAME.get(name);
+      if (!c) return String(name || '');
+      if (isAr()) return c.ar;
+      if (!MORE_LANGS[uiLang()]) return c.en;
+      return c.code ? (localCountryNames()[c.code] || c.en) : t('other');
+    }
+
+    // Country names in the other languages come from the browser itself
+    const countryNameCache = {};
+    const PALESTINE = { ur: 'فلسطین', hi: 'फ़िलिस्तीन', bn: 'ফিলিস্তিন', ml: 'പലസ്തീൻ', sw: 'Palestina' };
+    function localCountryNames() {
+      const l = uiLang();
+      if (!countryNameCache[l]) {
+        const names = {};
+        try {
+          const dn = new Intl.DisplayNames([l], { type: 'region', fallback: 'none' });
+          COUNTRIES.forEach(c => { names[c.code] = dn.of(c.code.toUpperCase()); });
+        } catch {}
+        names.ps = PALESTINE[l];
+        countryNameCache[l] = names;
+      }
+      return countryNameCache[l];
+    }
+
+    // Real flag pictures: Windows does not draw flag emoji
+    function flagHtml(name, cls = 'w-6 h-[18px]') {
+      const c = COUNTRY_BY_NAME.get(name);
+      return c && c.code
+        ? `<img src="https://cdn.jsdelivr.net/npm/flag-icons@7.9.0/flags/4x3/${c.code}.svg" alt="" loading="lazy" class="${cls} inline-block shrink-0 rounded-[3px] object-cover ring-1 ring-black/10">`
+        : '<i class="fa-solid fa-earth-asia text-iic-500"></i>';
+    }
+
+    // Extra search words: cities, nationalities, short names and common spellings
+    const COUNTRY_KEYWORDS = {
+      om: "omani عماني muscat salalah sohur nizwa مسقط صلالة صحار نزوى",
+      ae: "uae emirates emirati dubai abu dhabi sharjah الامارات اماراتي دبي ابوظبي الشارقة",
+      sa: "ksa saudi riyadh jeddah mecca makkah medina سعودي الرياض جدة مكة المدينة",
+      qa: "doha قطري الدوحة",
+      kw: "كويتي",
+      bh: "manama بحريني المنامة",
+      ye: "sanaa aden يمني صنعاء عدن",
+      iq: "baghdad basra عراقي بغداد البصرة",
+      sy: "damascus aleppo سوري دمشق حلب الشام",
+      lb: "beirut لبناني بيروت",
+      jo: "amman اردني",
+      ps: "gaza jerusalem quds west bank فلسطيني غزة القدس الضفة",
+      eg: "cairo alexandria مصري القاهرة الاسكندرية",
+      sd: "khartoum سوداني الخرطوم",
+      ly: "tripoli ليبي طرابلس",
+      tn: "تونسي",
+      dz: "algiers جزائري",
+      ma: "rabat casablanca marrakech مغربي الرباط الدار البيضاء مراكش",
+      mr: "nouakchott نواكشوط",
+      gb: "uk britain british great britain england english scotland scottish wales welsh northern ireland london بريطانيا بريطاني انجلترا انجليزي انكلترا اسكتلندا ويلز لندن",
+      us: "usa us america american new york امريكا امريكي اميركا اميركي نيويورك",
+      de: "deutschland berlin munich برلين ميونخ",
+      fr: "french paris فرنسي باريس",
+      it: "italia rome milan ايطالي روما ميلانو",
+      es: "spanish espana madrid barcelona اسباني مدريد برشلونة",
+      nl: "holland dutch amsterdam هولندي امستردام",
+      ch: "swiss schweiz suisse zurich geneva سويسري جنيف زيورخ",
+      at: "osterreich vienna نمساوي فيينا",
+      be: "belgique brussels بلجيكي بروكسل",
+      se: "swedish sverige stockholm سويدي ستوكهولم",
+      no: "norwegian norge oslo نرويجي اوسلو",
+      dk: "danish danmark copenhagen دنماركي الدانمارك كوبنهاغن",
+      fi: "finnish suomi helsinki فنلندي هلسنكي",
+      is: "reykjavik ايسلندا",
+      pl: "polish polska warsaw بولندي وارسو",
+      cz: "czech republic prague تشيكي جمهورية التشيك براغ",
+      sk: "bratislava سلوفاكي",
+      hu: "budapest هنغاريا مجري بودابست",
+      gr: "greek hellas athens يوناني اثينا",
+      pt: "portuguese lisbon برتغالي لشبونة",
+      ie: "irish dublin ايرلندا ايرلندي دبلن",
+      ro: "bucharest روماني بوخارست",
+      bg: "sofia بلغاري",
+      rs: "belgrade صربي",
+      hr: "hrvatska zagreb كرواتي",
+      ba: "bosnia bosnian sarajevo بوسني سراييفو",
+      mk: "macedonia skopje مقدونيا",
+      ru: "moscow روسي موسكو",
+      ua: "kyiv kiev اوكراني كييف",
+      by: "belarusian minsk روسيا البيضاء",
+      tr: "turkish turkiye istanbul ankara تركي اسطنبول انقرة",
+      ir: "persia persian tehran ايراني فارس طهران",
+      af: "kabul افغاني كابل",
+      pk: "karachi lahore islamabad باكستاني كراتشي اسلام اباد",
+      in: "bharat delhi mumbai kerala هندي دلهي مومباي كيرلا",
+      bd: "dhaka بنغالي بنغلادش دكا",
+      lk: "ceylon colombo سريلانكي كولومبو",
+      np: "kathmandu نيبالي",
+      mv: "male المالديف",
+      cn: "chinese prc beijing shanghai صيني بكين شنغهاي",
+      hk: "hongkong هونج كونج",
+      tw: "taipei تايواني",
+      jp: "japanese nippon tokyo ياباني طوكيو",
+      kr: "korea korean rok seoul كوريا كوري سيول",
+      kp: "korea dprk pyongyang كوريا",
+      my: "kuala lumpur ماليزي كوالالمبور",
+      id: "jakarta bali اندونيسي جاكرتا بالي",
+      sg: "سنغافوري",
+      ph: "filipino filipina pinoy manila فلبيني مانيلا",
+      th: "thai bangkok تايلندي بانكوك",
+      vn: "hanoi فيتنامي هانوي",
+      mm: "burma burmese بورما",
+      kh: "phnom penh كمبودي",
+      au: "aussie sydney melbourne استرالي سيدني ملبورن",
+      nz: "kiwi auckland نيوزلندا نيوزيلاندا",
+      ca: "toronto vancouver montreal كندي تورنتو",
+      mx: "mexicano مكسيكي",
+      br: "brasil rio sao paulo برازيلي",
+      ar: "buenos aires ارجنتيني",
+      co: "bogota كولومبي",
+      cl: "santiago شيلي",
+      za: "south african cape town johannesburg جنوب افريقيا كيب تاون",
+      ke: "nairobi كيني نيروبي",
+      tz: "zanzibar dar es salaam زنجبار تنزاني",
+      ug: "kampala اوغندي",
+      et: "addis ababa habesha اثيوبي الحبشة اديس ابابا",
+      er: "asmara ارتيري ارتيريا",
+      so: "mogadishu صومالي مقديشو",
+      ng: "lagos abuja نيجيري لاجوس",
+      gh: "accra غاني",
+      sn: "dakar سنغالي",
+      ci: "cote d'ivoire ivorian abidjan عاجي",
+      cd: "drc zaire kinshasa congo الكونغو كينشاسا",
+      cg: "brazzaville الكونغو برازافيل",
+      cv: "cabo verde",
+      sz: "swaziland سوازيلاند",
+      tl: "east timor تيمور",
+      uz: "tashkent samarkand اوزبكي طشقند سمرقند",
+      kz: "astana almaty كازاخي كازاخستان",
+      kg: "كيرغستان قرغيزستان",
+      am: "yerevan ارميني",
+      az: "baku اذري باكو",
+      ge: "tbilisi جورجي تبليسي",
+      va: "vatican holy see",
+      xk: "pristina"
+    };
+
+    // Lets "عمان" find "عُمان" and "المانيا" find "ألمانيا"
+    function searchKey(str) {
+      return String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655]/g, '')
+        .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىی]/g, 'ي').replace(/ک/g, 'ك').replace(/ہ/g, 'ه').trim();
+    }
+
+    COUNTRIES.forEach(c => {
+      c.names = [searchKey(c.en), searchKey(c.ar)];
+      c.keywords = ' ' + searchKey(COUNTRY_KEYWORDS[c.code] || '');
+      // "سويسري" / "هندي": compare with the Arabic name minus "ال" and its ending
+      c.stem = c.names[1].replace(/^ال/, '').replace(/(يا|ا|ه)$/, '');
+    });
+
+    function findCountries(text) {
+      const q = searchKey(text);
+      const byName = (a, b) => countryLabel(a.en).localeCompare(countryLabel(b.en), uiLang());
+      if (!q) return [...COUNTRIES].sort(byName);
+      const bare = q.replace(/^ال(?=..)/, '');
+      const rank = (c) => {
+        const names = MORE_LANGS[uiLang()] ? [...c.names, searchKey(countryLabel(c.en))] : c.names;
+        if (names.includes(q) || `${c.keywords} `.includes(` ${q} `)) return 0;
+        if (names.some(n => n.startsWith(q) || n.replace(/^ال/, '').startsWith(bare))) return 1;
+        if (names.some(n => n.includes(' ' + q)) || c.keywords.includes(' ' + q)) return 2;
+        if (q.length > 2 && names.some(n => n.includes(q))) return 3;
+        return 9;
+      };
+      let hits = COUNTRIES.map(c => ({ c, r: rank(c) }));
+      // Mid-word matches only when nothing better exists
+      const limit = hits.some(x => x.r < 3) ? 3 : 9;
+      hits = hits.filter(x => x.r < limit)
+        .sort((a, b) => a.r - b.r || byName(a.c, b.c)).map(x => x.c);
+      if (hits.length) return hits;
+      return COUNTRIES.filter(c => (c.stem.length > 2 && bare.startsWith(c.stem)) ||
+        (q.length > 4 && q.startsWith(c.names[0].slice(0, -1)))).sort(byName);
+    }
+
+    /* =====================================================================
+     * 4. STATE & GOOGLE SHEET STORAGE
+     * ===================================================================== */
+    // Paste the Apps Script web app link here (ends with /exec).
+    // Empty = test mode: results stay in this browser and the PIN is 1234.
+    const SHEET_URL = 'https://script.google.com/macros/s/AKfycbzh1UeNpOvjuYZYB98uxFF2Q2trez-ME64MIQtq4CWoxQLXQq4jOvEAT3Ts_3DaktnRxw/exec';
+    const TEST_PIN = '1234';
+
+    let submissions = [];       // what the dashboard shows
+    let sheetSubmissions = [];  // last rows read from the Google Sheet
+    let adminPin = '';          // kept in memory only, checked by the sheet script
+    let sheetTimer = null;
+
+    async function sheetApi(action, data = {}) {
+      // A plain string body avoids a CORS preflight, which Apps Script cannot answer
+      const res = await fetch(SHEET_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action, ...data }),
+        signal: AbortSignal.timeout(25000)
+      });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || 'failed');
+      return out;
+    }
+
+    // Every response is kept on the device until the sheet confirms it
+    const STORAGE_KEY = 'iic_quiz_submissions';
+    function readLocal() {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    }
+    function writeLocal(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+    function refreshSubmissions() {
+      const known = new Set(sheetSubmissions.map(s => s.id));
+      submissions = [...sheetSubmissions, ...readLocal().filter(s => !known.has(s.id))]
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderAdminDashboard();
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY || e.key === null) refreshSubmissions();
+    });
+
+    let flushing = null;
+    function flushPending() {
+      if (!SHEET_URL) return Promise.resolve();
+      flushing ??= (async () => {
+        const failed = new Set();
+        let next;
+        while ((next = readLocal().find(r => !failed.has(r.id)))) {
+          try {
+            await sheetApi('submit', { record: next });
+            writeLocal(readLocal().filter(r => r.id !== next.id));
+          } catch (err) {
+            console.error('Not sent yet:', err);
+            failed.add(next.id);
+          }
+        }
+      })().finally(() => { flushing = null; });
+      return flushing;
+    }
+    window.addEventListener('online', flushPending);
+
+    let badgeKey = 'ready';
+    function setBadge(key = badgeKey) {
+      badgeKey = key;
+      const ok = key === 'on' || key === 'ready';
+      document.getElementById('db-mode-badge').innerHTML =
+        `<span class="w-2 h-2 rounded-full ${ok ? 'bg-iic-500 animate-pulse' : 'bg-amber-500'}"></span><span>${t(key)}</span>`;
+    }
+
+    async function loadFromSheet() {
+      const { rows } = await sheetApi('list', { pin: adminPin });
+      sheetSubmissions = rows;
+      setBadge('on');
+      refreshSubmissions();
+    }
+
+    function startSheetSync() {
+      clearInterval(sheetTimer);
+      sheetTimer = setInterval(() => {
+        if (!document.hidden) loadFromSheet().catch(() => setBadge('off'));
+      }, 20000);
+    }
+
+    function lockAdmin() {
+      clearInterval(sheetTimer);
+      adminUnlocked = false;
+      adminPin = '';
+      sheetSubmissions = [];
+      refreshSubmissions();
+    }
+
+    let pendingDeleteId = null;
+
+    // Active form session state (answers stored per question index so user can change or go back)
+    let session = {
+      name: '',
+      country: '',
+      flag: '🌍',
+      currentIndex: 0,
+      startTime: 0,
+      answers: [] // array of chosen option keys ('a', 'b', 'c', 'd' or null)
+    };
+
+    /* =====================================================================
+     * 4B. CUSTOM SOUNDS & CELEBRATION CONFETTI
+     * ===================================================================== */
+    // Soft sounds, stored inside this page. To replace one, put a file name
+    // ('click.mp3', next to this page) or a data: URI. Empty = silent.
+    const SOUNDS = {
+      // an answer is chosen
+      select: 'data:audio/mpeg;base64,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',
+      // the form starts, or the next question opens
+      next: 'data:audio/mpeg;base64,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',
+      // the form is submitted
+      celebrate: 'data:audio/mpeg;base64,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I+qkqazKFpQdHY1SRJdXJUiyKIlCSAUEykGz7K4wWPwNPZOkNoFl2TbliaeJ1SHbR9FWehwjDBiW5XYze9EpLnAyw8EFd4o2Z6ZVq/+dtNl9vgN3God3N3S1L92e5TVCQmkRLY01Qw3GUGbopdYvtyDlXIMEWdu2r+EMJuVeZf/7cMT3A5SZHtgNvNcCViFbBbYPGF9nRubljfL3j/TrrQIdcvZvbeTVWbIy4hLy6alrPPNm+Nsv5r25hhWJIs/PW29WQyI+ZBWrGukUKT3b1+xQcWOEDum4XTZLHezKAOay0zFYimZrk+DpkGF5kqEJPzAgcCmPUId0KFroKhOAg8wMHMARgUdxhAMjKmYYCXGxLYsIvTIVowmMymOorQS+EDKdq9poi10ShyPwSVh0J6khBcWy6IogmKxS8OJJU6IICTgyqJV4D4rQpYNaK5NWrWmck5gfQvhPTkiTAIYkOnDrk7UkD1TdHWCo+mfyVVEmotL9qSZKsaiTzLJPLa1e0dgkSpqS9Oi1kNm/qE3+bcN4f2NN884oBaB3xmKqRMeQe3DnTZoCs5+PjpSG5hHhiRrah4BvsJX/+3DE64ORpPrWLSR42b8sm82TDpHt44y8hIIw1iZNHHIxW0bPWXFxkXSzrqYmlY2MTFQTjkOjwRm0ItDiPpKVrvZcJSsQR1gW9py4JSsx4GJhLFo1s05FRJ4SInonJGosS2jkiJi0Ti9ytnzCREsDpngLWk8G6CLRj55MQU1FMy4xMDCqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//tyxP8DFn1cvi2w2Mown5VFlhqgqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo='
+    };
+    let audioCtx = null;
+    const soundBuffers = {};
+
+    // Phones allow sound only after the first touch, so the sounds get ready then
+    function prepareSounds() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+        Object.entries(SOUNDS).forEach(([kind, url]) => {
+          if (!url) return;
+          soundBuffers[kind] = fetch(url)
+            .then(r => r.arrayBuffer())
+            .then(data => new Promise((ok, fail) => audioCtx.decodeAudioData(data, ok, fail)))
+            .catch(() => null);
+        });
+      }
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+    }
+    ['pointerdown', 'touchend', 'click', 'keydown'].forEach(type =>
+      document.addEventListener(type, prepareSounds, { capture: true, passive: true }));
+
+    async function playFeedbackSound(kind) {
+      const buffer = await soundBuffers[kind];
+      if (!buffer) return;
+      if (audioCtx.state !== 'running') {
+        await Promise.race([audioCtx.resume().catch(() => {}), new Promise(done => setTimeout(done, 300))]);
+        if (audioCtx.state !== 'running') return;
+      }
+      const source = audioCtx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioCtx.destination);
+      source.start();
+    }
+
+    /**
+     * Lightweight HTML5 Canvas Confetti Celebration (auto-clears cleanly)
+     */
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      canvas.classList.remove('hidden');
+
+      const colors = ['#549635', '#d4e637', '#f59e0b', '#34d399', '#ffffff', '#74b754'];
+      const particles = Array.from({ length: 85 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * canvas.height * 0.4,
+        w: 6 + Math.random() * 7,
+        h: 4 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 3.2,
+        vy: 2.5 + Math.random() * 3.8,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.16
+      }));
+
+      const start = performance.now();
+      const duration = 3200;
+
+      function frame(now) {
+        const elapsed = now - start;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const alpha = elapsed > 2200 ? Math.max(0, 1 - (elapsed - 2200) / 1000) : 1;
+        ctx.globalAlpha = alpha;
+
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+
+        if (elapsed < duration) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          canvas.classList.add('hidden');
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    let saveStatus = 'sending';
+    function setSaveStatus(key = saveStatus) {
+      saveStatus = key;
+      document.getElementById('save-status-badge').textContent = t(key);
+    }
+
+    async function saveSubmission(record) {
+      const entry = { id: 'p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10), ...record };
+      setSaveStatus('sending');
+      try {
+        writeLocal([entry, ...readLocal()]);
+        refreshSubmissions();
+        // A second pass covers a response added just as an earlier send was finishing
+        await flushPending();
+        if (SHEET_URL && readLocal().some(r => r.id === entry.id)) await flushPending();
+        const waiting = SHEET_URL && readLocal().some(r => r.id === entry.id);
+        setSaveStatus(waiting ? 'waiting' : 'sent');
+      } catch (storageErr) {
+        // Browser storage blocked: send directly
+        try {
+          if (!SHEET_URL) throw storageErr;
+          await sheetApi('submit', { record: entry });
+          setSaveStatus('sent');
+        } catch (err) {
+          console.error('Save failed:', err);
+          setSaveStatus('notSent');
+        }
+      }
+    }
+
+    /* =====================================================================
+     * 5. COUNTRY PICKER INTERACTION
+     * ===================================================================== */
+    const countryInput = document.getElementById('country-search');
+    const countryDropdown = document.getElementById('country-dropdown');
+    let selectedCountry = ''; // English name, or whatever the visitor typed
+
+    const countryButton = document.getElementById('country-button');
+    const countryList = document.getElementById('country-list');
+
+    function showSelectedCountry() {
+      const label = document.getElementById('country-button-label');
+      label.textContent = selectedCountry ? countryLabel(selectedCountry) : t('countryPh');
+      label.className = 'block truncate ' + (selectedCountry ? 'text-slate-800' : 'text-slate-400 font-normal');
+      document.getElementById('country-input-icon').innerHTML = flagHtml(selectedCountry);
+    }
+
+    function renderCountryOptions() {
+      const typed = countryInput.value.trim();
+      const option = (name, label) => `
+        <button type="button" data-country="${escapeHtml(name)}"
+          class="w-full text-start px-3.5 py-2.5 rounded-xl hover:bg-iic-50 focus:bg-iic-50 outline-none text-sm font-medium text-slate-700 flex items-center gap-3 transition ${name === selectedCountry ? 'bg-iic-50' : ''}">
+          ${flagHtml(name)}
+          <span>${escapeHtml(label)}</span>
+        </button>`;
+      const found = findCountries(typed);
+      countryList.innerHTML = found.length
+        ? found.map(c => option(c.en, countryLabel(c.en))).join('') + (typed ? '' : option('Other', t('other')))
+        : option(typed, `${t('use')} "${typed}"`);
+      countryList.scrollTop = 0;
+    }
+
+    function toggleCountryList(open) {
+      countryDropdown.classList.toggle('hidden', !open);
+      countryButton.setAttribute('aria-expanded', String(open));
+      document.documentElement.classList.toggle('country-open', open);
+      if (open) {
+        countryInput.value = '';
+        renderCountryOptions();
+        // On phones the list moves to <body> so it can cover the whole screen
+        const phone = window.matchMedia('(max-width: 639px)').matches;
+        (phone ? document.body : document.getElementById('country-field')).appendChild(countryDropdown);
+        fitCountrySheet();
+        countryInput.focus({ preventScroll: true });
+      }
+    }
+
+    // Keep the sheet above the phone keyboard
+    function fitCountrySheet() {
+      const vv = window.visualViewport;
+      if (vv) document.documentElement.style.setProperty('--sheet-height', vv.height + 'px');
+    }
+    window.visualViewport?.addEventListener('resize', fitCountrySheet);
+    document.getElementById('country-close').addEventListener('click', () => toggleCountryList(false));
+
+    window.selectCountry = function (name) {
+      selectedCountry = name;
+      showSelectedCountry();
+      toggleCountryList(false);
+      hideRegisterError();
+    };
+
+    countryButton.addEventListener('click', () => toggleCountryList(countryDropdown.classList.contains('hidden')));
+    countryInput.addEventListener('input', renderCountryOptions);
+    countryInput.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault(); // pick the first match instead of submitting the form
+      const first = countryInput.value.trim() && countryList.querySelector('[data-country]');
+      if (first) {
+        window.selectCountry(first.dataset.country);
+        countryButton.focus();
+      }
+    });
+    countryDropdown.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleCountryList(false);
+        countryButton.focus();
+      }
+    });
+    countryList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-country]');
+      if (btn) window.selectCountry(btn.dataset.country);
+    });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#country-dropdown') && !e.target.closest('#country-button')) toggleCountryList(false);
+    });
+
+    /* =====================================================================
+     * 6. REGISTRATION & QUIZ FLOW
+     * ===================================================================== */
+    function showRegisterError(msg) {
+      const box = document.getElementById('register-error');
+      document.getElementById('register-error-text').textContent = msg;
+      box.classList.remove('hidden');
+    }
+
+    function hideRegisterError() {
+      document.getElementById('register-error').classList.add('hidden');
+    }
+
+    document.getElementById('register-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      hideRegisterError();
+
+      const rawName = document.getElementById('participant-name').value.trim();
+      const cName = selectedCountry.slice(0, 60);
+      const cFlag = COUNTRY_BY_NAME.get(cName)?.flag || '🌍';
+
+      if (rawName.length < 2) {
+        showRegisterError(t('errName'));
+        return;
+      }
+      if (!cName) {
+        showRegisterError(t('errCountry'));
+        return;
+      }
+
+      // Initialize new form session
+      session = {
+        name: rawName,
+        country: cName,
+        flag: cFlag,
+        currentIndex: 0,
+        startTime: Date.now(),
+        answers: new Array(QUIZ_QUESTIONS.length).fill(null)
+      };
+
+      document.getElementById('quiz-participant-name').textContent = session.name;
+      document.getElementById('quiz-participant-flag').innerHTML = flagHtml(session.country, 'w-5 h-[15px]');
+
+      playFeedbackSound('next');
+      switchView('view-quiz');
+      renderCurrentQuestion();
+    });
+
+    function renderStepPills() {
+      const wrap = document.getElementById('quiz-step-pills');
+      wrap.innerHTML = QUIZ_QUESTIONS.map((_, idx) => {
+        const answered = session.answers[idx] !== null;
+        let cls = 'bg-slate-200/80';
+        if (idx === session.currentIndex) {
+          cls = 'bg-gradient-to-r from-iic-500 to-limegold ring-2 ring-iic-300/60';
+        } else if (answered) {
+          cls = 'bg-iic-500';
+        }
+        return `<div class="step-pill h-2 rounded-full ${cls}"></div>`;
+      }).join('');
+    }
+
+    function optionText(q, opt) {
+      if (isAr()) return opt.ar;
+      const more = MORE_LANGS[uiLang()];
+      if (!more) return opt.text;
+      return q.type === 'tf' ? (opt.key === 'a' ? more.yes : more.no) : more.opts[q.id]['abcd'.indexOf(opt.key)];
+    }
+
+    function renderCurrentQuestion() {
+      const q = QUIZ_QUESTIONS[session.currentIndex];
+      const total = QUIZ_QUESTIONS.length;
+      const num = session.currentIndex + 1;
+      const selectedKey = session.answers[session.currentIndex];
+
+      document.getElementById('quiz-progress-label').textContent = `${num} / ${total}`;
+      renderStepPills();
+
+      document.getElementById('question-badge').textContent = `${t('qBadge', { n: num, t: total })} • ${t(q.type)}`;
+      document.getElementById('question-text').textContent = isAr() ? q.questionAr : (MORE_LANGS[uiLang()]?.q[q.id - 1] ?? q.question);
+
+      // Update Back & Next/Submit button states
+      const prevBtn = document.getElementById('prev-question-btn');
+      const nextBtn = document.getElementById('next-question-btn');
+      const nextLabel = document.getElementById('next-btn-label');
+      const nextIcon = document.getElementById('next-btn-icon');
+
+      prevBtn.classList.toggle('hidden', session.currentIndex === 0);
+      nextBtn.disabled = selectedKey === null;
+
+      if (num === total) {
+        nextLabel.textContent = t('submit');
+        nextIcon.className = 'fa-solid fa-paper-plane';
+      } else {
+        nextLabel.textContent = t('next');
+        nextIcon.className = 'fa-solid fa-arrow-right rtl:rotate-180';
+      }
+
+      const optionsWrap = document.getElementById('options-container');
+      optionsWrap.className = q.options.length === 2
+        ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3'
+        : 'grid grid-cols-1 gap-2.5 sm:gap-3';
+
+      optionsWrap.innerHTML = q.options.map(opt => {
+        const isSelected = selectedKey === opt.key;
+        return `
+          <button type="button" data-key="${opt.key}" onclick="window.selectAnswer('${opt.key}')"
+            class="option-btn w-full min-h-[56px] text-start p-3 sm:p-4 rounded-2xl border-2 flex items-center gap-3.5 group ${
+              isSelected
+                ? 'border-iic-500 bg-iic-50 shadow-sm'
+                : 'border-slate-200/90 bg-white hover:border-iic-400 hover:bg-iic-50/50'
+            }">
+            <span class="option-letter w-10 h-10 rounded-xl font-extrabold text-sm flex items-center justify-center uppercase shrink-0 transition ${
+              isSelected
+                ? 'bg-iic-600 text-white'
+                : 'bg-slate-100 group-hover:bg-iic-500 group-hover:text-white text-slate-600'
+            }">
+              ${isAr() ? { a: 'أ', b: 'ب', c: 'ج', d: 'د' }[opt.key] : opt.key}
+            </span>
+            <span class="text-sm sm:text-base font-bold text-slate-800 flex-1">${escapeHtml(optionText(q, opt))}</span>
+            <span class="option-status text-lg ${isSelected ? '' : 'hidden'}">
+              <i class="fa-solid fa-circle-check text-iic-600"></i>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Trigger subtle re-entry animation
+      const qContainer = document.getElementById('question-container');
+      qContainer.classList.remove('fade-in');
+      void qContainer.offsetWidth;
+      qContainer.classList.add('fade-in');
+    }
+
+    window.selectAnswer = function (chosenKey) {
+      session.answers[session.currentIndex] = chosenKey;
+      playFeedbackSound('select');
+      renderStepPills();
+
+      // Highlight selected option cleanly (no right/wrong spoilers in form mode)
+      const buttons = document.querySelectorAll('#options-container button');
+      buttons.forEach(btn => {
+        const key = btn.getAttribute('data-key');
+        const isSelected = key === chosenKey;
+        const letter = btn.querySelector('.option-letter');
+        const statusIcon = btn.querySelector('.option-status');
+
+        if (isSelected) {
+          btn.className = 'option-btn w-full min-h-[56px] text-start p-3 sm:p-4 rounded-2xl border-2 border-iic-500 bg-iic-50 shadow-sm flex items-center gap-3.5 group';
+          letter.className = 'option-letter w-10 h-10 rounded-xl bg-iic-600 text-white font-extrabold text-sm flex items-center justify-center uppercase shrink-0 transition';
+          statusIcon.classList.remove('hidden');
+        } else {
+          btn.className = 'option-btn w-full min-h-[56px] text-start p-3 sm:p-4 rounded-2xl border-2 border-slate-200/90 bg-white hover:border-iic-400 hover:bg-iic-50/50 flex items-center gap-3.5 group';
+          letter.className = 'option-letter w-10 h-10 rounded-xl bg-slate-100 group-hover:bg-iic-500 group-hover:text-white text-slate-600 font-extrabold text-sm flex items-center justify-center uppercase shrink-0 transition';
+          statusIcon.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('next-question-btn').disabled = false;
+    };
+
+    window.prevQuestion = function () {
+      if (session.currentIndex > 0) {
+        session.currentIndex--;
+        renderCurrentQuestion();
+      }
+    };
+
+    window.nextQuestion = async function () {
+      if (session.answers[session.currentIndex] === null) return;
+      if (session.currentIndex + 1 < QUIZ_QUESTIONS.length) {
+        session.currentIndex++;
+        playFeedbackSound('next');
+        renderCurrentQuestion();
+      } else {
+        await submitForm();
+      }
+    };
+
+    // Desktop Keyboard Shortcuts (A-D / 1-4 to pick, Enter to continue)
+    document.addEventListener('keydown', (e) => {
+      const quizVisible = !document.getElementById('view-quiz').classList.contains('hidden');
+      const anyModalOpen = !document.getElementById('modal-admin-pin').classList.contains('hidden') ||
+        !document.getElementById('modal-confirm-delete').classList.contains('hidden');
+      if (!quizVisible || anyModalOpen) return;
+
+      const key = e.key.toLowerCase();
+      const q = QUIZ_QUESTIONS[session.currentIndex];
+      if (!q) return;
+
+      const keyMap = { '1': 'a', '2': 'b', '3': 'c', '4': 'd', a: 'a', b: 'b', c: 'c', d: 'd' };
+      const chosen = keyMap[key];
+      if (chosen && q.options.some(o => o.key === chosen)) {
+        e.preventDefault();
+        window.selectAnswer(chosen);
+      } else if (key === 'enter' && session.answers[session.currentIndex] !== null) {
+        e.preventDefault();
+        window.nextQuestion();
+      }
+    });
+
+    /**
+     * Silently scores the form answers for the Admin Dashboard,
+     * then presents a clean Thank You confirmation screen to the participant.
+     */
+    async function submitForm() {
+      const total = QUIZ_QUESTIONS.length;
+      let score = 0;
+
+      QUIZ_QUESTIONS.forEach((q, idx) => {
+        if (session.answers[idx] === q.correct) score++;
+      });
+
+      const pct = Math.round((score / total) * 100);
+      const durationSec = Math.max(1, Math.round((Date.now() - session.startTime) / 1000));
+
+      const record = {
+        name: session.name,
+        country: session.country,
+        flag: session.flag,
+        score,
+        total,
+        percentage: pct,
+        durationSec,
+        createdAt: Date.now()
+      };
+
+      // Populate Thank You Screen (no score shown to participant)
+      renderThankYou();
+
+      switchView('view-thankyou');
+      playFeedbackSound('celebrate');
+      launchConfetti();
+
+      // Save record silently for Admin Dashboard
+      await saveSubmission(record);
+    }
+
+    function renderThankYou() {
+      document.getElementById('thankyou-greeting').textContent = t('thanks', { n: session.name });
+      document.getElementById('thankyou-participant-pill').innerHTML =
+        `<span class="inline-flex items-center gap-2">${flagHtml(session.country, 'w-5 h-[15px]')}<bdi>${escapeHtml(session.name)}</bdi> • <bdi>${escapeHtml(countryLabel(session.country))}</bdi></span>`;
+    }
+
+    window.resetForNewParticipant = function () {
+      document.getElementById('participant-name').value = '';
+      selectedCountry = '';
+      showSelectedCountry();
+      hideRegisterError();
+      switchView('view-register');
+      document.getElementById('participant-name').focus();
+    };
+
+    window.navigateHome = function () {
+      goTo('main');
+    };
+
+    function goTo(route) {
+      if (getRoute() === route) applyRoute();
+      else location.hash = '#/' + route;
+    }
+
+    function applyRoute() {
+      const route = getRoute();
+      document.documentElement.dataset.route = route;
+      document.title = t(route === 'admin' ? 'titleAdmin' : 'titleMain');
+      window.closeDeleteModal();
+      if (route === 'admin') {
+        window.openAdminGate();
+      } else {
+        lockAdmin(); // leaving the admin page locks it again
+        document.getElementById('modal-admin-pin').classList.add('hidden');
+        switchView('view-register');
+      }
+      applyLang();
+    }
+    window.addEventListener('hashchange', applyRoute);
+
+    function switchView(targetId) {
+      ['view-register', 'view-quiz', 'view-thankyou', 'view-admin'].forEach(id => {
+        document.getElementById(id).classList.toggle('hidden', id !== targetId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* =====================================================================
+     * 7. ADMIN DASHBOARD LOGIC (Stats, Nationalities, Table, Export, Delete)
+     * ===================================================================== */
+    let adminUnlocked = false;
+
+    window.openAdminGate = function () {
+      if (adminUnlocked) {
+        switchView('view-admin');
+        renderAdminDashboard();
+        return;
+      }
+      document.getElementById('view-admin').classList.add('hidden');
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('admin-pin-error').classList.add('hidden');
+      document.getElementById('modal-admin-pin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+    };
+
+    window.closeAdminGate = function () {
+      goTo('main');
+    };
+
+    document.getElementById('admin-pin-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('admin-pin-error');
+      const btn = e.target.querySelector('button[type="submit"]');
+      const val = document.getElementById('admin-pin-input').value.trim();
+      err.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        if (SHEET_URL) {
+          adminPin = val;
+          await loadFromSheet();
+          if (getRoute() !== 'admin') { lockAdmin(); return; }
+          startSheetSync();
+        } else if (val !== TEST_PIN) {
+          throw new Error('wrong_pin');
+        }
+        adminUnlocked = true;
+        document.getElementById('modal-admin-pin').classList.add('hidden');
+        switchView('view-admin');
+        renderAdminDashboard();
+      } catch (ex) {
+        err.textContent = t(['wrong_pin', 'locked', 'pin_not_set'].includes(ex.message) ? ex.message : 'noSheet');
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    window.exitAdmin = function () {
+      goTo('main');
+    };
+
+    window.renderAdminDashboard = function () {
+      const total = submissions.length;
+
+      // Aggregate countries
+      const countryMap = {};
+      let sumPct = 0;
+      let perfectCount = 0;
+
+      submissions.forEach(s => {
+        const key = s.country || 'Unknown';
+        if (!countryMap[key]) {
+          countryMap[key] = { name: key, flag: s.flag || '🌍', count: 0, totalScore: 0 };
+        }
+        countryMap[key].count++;
+        countryMap[key].totalScore += (s.score || 0);
+        sumPct += (s.percentage || 0);
+        if (s.score === (s.total || 10)) perfectCount++;
+      });
+
+      const countriesArr = Object.values(countryMap).sort((a, b) => b.count - a.count);
+
+      // Update KPIs
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-countries').textContent = countriesArr.length;
+      document.getElementById('kpi-average').textContent = total ? `${Math.round(sumPct / total)}%` : '0%';
+      document.getElementById('kpi-perfect').textContent = perfectCount;
+
+      // Update Country Filter Select (preserve current value)
+      const filterSelect = document.getElementById('admin-country-filter');
+      const prevFilter = filterSelect.value || 'ALL';
+      filterSelect.innerHTML = `<option value="ALL">${t('allCountries')} (${countriesArr.length})</option>` +
+        countriesArr.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(countryLabel(c.name))} (${c.count})</option>`).join('');
+      if (Array.from(filterSelect.options).some(o => o.value === prevFilter)) {
+        filterSelect.value = prevFilter;
+      }
+
+      // Render Country Breakdown Bars
+      const breakdownEl = document.getElementById('country-breakdown-list');
+      if (countriesArr.length === 0) {
+        breakdownEl.innerHTML = `
+          <div class="text-center py-10 text-slate-400 text-xs font-arabic">
+            <i class="fa-solid fa-earth-asia text-3xl mb-2 text-slate-200 block"></i>
+            ${t('noneYet')}
+          </div>`;
+      } else {
+        breakdownEl.innerHTML = countriesArr.map(c => {
+          const share = Math.round((c.count / total) * 100);
+          const avgC = (c.totalScore / c.count).toFixed(1);
+          return `
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                  ${flagHtml(c.name, 'w-5 h-[15px]')}
+                  <span>${escapeHtml(countryLabel(c.name))}</span>
+                </span>
+                <span class="text-slate-500 font-semibold">${c.count} <span class="text-[11px] text-slate-400">(${share}% • ${t('avg')} ${avgC}/10)</span></span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-iic-500 to-limegold rounded-full" style="width: ${share}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Filter & Render Participants Table
+      const searchQ = (document.getElementById('admin-search').value || '').trim().toLowerCase();
+      const countryFilter = filterSelect.value;
+
+      const filteredRows = submissions.filter(s => {
+        const matchCountry = countryFilter === 'ALL' || s.country === countryFilter;
+        const matchText = !searchQ ||
+          (s.name || '').toLowerCase().includes(searchQ) ||
+          (s.country || '').toLowerCase().includes(searchQ) ||
+          searchKey(countryLabel(s.country)).includes(searchKey(searchQ));
+        return matchCountry && matchText;
+      });
+
+      const tbody = document.getElementById('admin-table-body');
+      const mobileCards = document.getElementById('admin-mobile-cards');
+
+      if (filteredRows.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center text-slate-400 text-xs font-arabic">
+              <i class="fa-solid fa-clipboard-list text-3xl text-slate-200 mb-2 block"></i>
+              ${t('noMatch')}
+            </td>
+          </tr>`;
+        mobileCards.innerHTML = `
+          <div class="py-10 text-center text-slate-400 text-xs font-arabic">
+            <i class="fa-solid fa-clipboard-list text-3xl text-slate-200 mb-2 block"></i>
+            ${t('noMatch')}
+          </div>`;
+        return;
+      }
+
+      tbody.innerHTML = filteredRows.map((row, idx) => {
+        const badgeColor = row.percentage >= 80
+          ? 'bg-iic-100 text-iic-800'
+          : row.percentage >= 50
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-red-100 text-red-700';
+
+        const timeStr = row.createdAt
+          ? new Date(row.createdAt).toLocaleString(isAr() ? 'ar-u-nu-latn-ca-gregory' : 'en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : '-';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3 text-xs text-slate-400 font-semibold">${idx + 1}</td>
+            <td class="py-3 px-3 font-bold text-slate-800">${escapeHtml(row.name)}</td>
+            <td class="py-3 px-3 text-xs font-semibold text-slate-600">
+              <span class="inline-flex items-center gap-2">${flagHtml(row.country, 'w-5 h-[15px]')}<span>${escapeHtml(countryLabel(row.country))}</span></span>
+            </td>
+            <td class="py-3 px-3 text-center">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${badgeColor}" dir="ltr">
+                ${row.score}/${row.total || 10}
+                <span class="opacity-75">(${row.percentage}%)</span>
+              </span>
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-400 whitespace-nowrap">${timeStr}</td>
+            <td class="py-3 px-2 text-end">
+              <button onclick="window.requestDeleteEntry('${escapeAttr(row.id)}', '${escapeAttr(row.name)}')"
+                title="${t('del')}"
+                class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition inline-flex items-center justify-center">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Mobile-friendly card layout for phones
+      mobileCards.innerHTML = filteredRows.map((row, idx) => {
+        const badgeColor = row.percentage >= 80
+          ? 'bg-iic-100 text-iic-800'
+          : row.percentage >= 50
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-red-100 text-red-700';
+
+        const timeStr = row.createdAt
+          ? new Date(row.createdAt).toLocaleString(isAr() ? 'ar-u-nu-latn-ca-gregory' : 'en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : '-';
+
+        return `
+          <div class="p-3.5 rounded-2xl border border-slate-100 bg-white shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold text-slate-400">#${idx + 1}</span>
+                <p class="font-bold text-slate-800 text-sm truncate">${escapeHtml(row.name)}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+                <span class="font-semibold inline-flex items-center gap-1.5">${flagHtml(row.country, 'w-5 h-[15px]')}<span>${escapeHtml(countryLabel(row.country))}</span></span>
+                <span class="text-slate-300">•</span>
+                <span class="text-[11px] text-slate-400">${timeStr}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${badgeColor}" dir="ltr">
+                ${row.score}/${row.total || 10}
+              </span>
+              <button onclick="window.requestDeleteEntry('${escapeAttr(row.id)}', '${escapeAttr(row.name)}')"
+                aria-label="${t('del')}"
+                class="w-8 h-8 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition flex items-center justify-center">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // Delete Entry Flow (Custom modal, never browser confirm())
+    window.requestDeleteEntry = function (id, name) {
+      pendingDeleteId = id;
+      document.getElementById('delete-target-label').textContent = t('participant', { n: name });
+      document.getElementById('modal-confirm-delete').classList.remove('hidden');
+    };
+
+    window.closeDeleteModal = function () {
+      pendingDeleteId = null;
+      document.getElementById('modal-confirm-delete').classList.add('hidden');
+    };
+
+    window.confirmDeleteEntry = async function () {
+      if (!pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      window.closeDeleteModal();
+
+      try {
+        if (readLocal().some(s => s.id === targetId)) {
+          writeLocal(readLocal().filter(s => s.id !== targetId));
+        } else {
+          await sheetApi('delete', { pin: adminPin, id: targetId });
+          sheetSubmissions = sheetSubmissions.filter(s => s.id !== targetId);
+        }
+        refreshSubmissions();
+        showToast(t('deleted'));
+      } catch (err) {
+        console.error('Delete failed:', err);
+        showToast(t('delFail'), true);
+      }
+    };
+
+    /* =====================================================================
+     * 8. EXPORT EXCEL & COPY REPORT (using execCommand('copy'))
+     * ===================================================================== */
+    window.exportExcel = function () {
+      if (submissions.length === 0) {
+        showToast(t('noExport'), true);
+        return;
+      }
+      const ar = isAr();
+      const columns = [
+        { title: '#', width: 6, cell: (s, i) => numCell(i + 1, 3) },
+        { title: ar ? 'الاسم' : 'Name', width: 30, cell: s => textCell(s.name, 2) },
+        { title: ar ? 'الجنسية' : 'Nationality', width: 24, cell: s => textCell(countryLabel(s.country), 2) },
+        { title: ar ? 'النتيجة' : 'Score', width: 11, cell: s => numCell(s.score, 3) },
+        { title: ar ? 'من' : 'Out of', width: 11, cell: s => numCell(s.total || 10, 3) },
+        { title: ar ? 'النسبة' : 'Percentage', width: 13, cell: s => numCell((s.percentage || 0) / 100, 4) },
+        { title: ar ? 'المدة (دقيقة:ثانية)' : 'Time (min:sec)', width: 20, cell: s => numCell((s.durationSec || 0) / 86400, 6) },
+        { title: ar ? 'التاريخ والوقت' : 'Date and time', width: 21, cell: s => s.createdAt ? numCell(excelDate(s.createdAt), 5) : '' }
+      ];
+      const rows = [columns.map(c => textCell(c.title, 1)), ...submissions.map((s, i) => columns.map(c => c.cell(s, i)))];
+      const blob = buildXlsx(ar ? 'النتائج' : 'Results', columns.map(c => c.width), rows, ar);
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `IIC_Quiz_Results_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      showToast(t('exported'));
+    };
+
+    // Cells are [type, value, style]; text is always stored as text, never as a formula
+    const textCell = (v, style) => ['text', String(v ?? ''), style];
+    const numCell = (v, style) => ['num', Number(v) || 0, style];
+
+    // Excel counts days since 1899-12-30, in the local time of this device
+    function excelDate(ms) {
+      return (ms - new Date(ms).getTimezoneOffset() * 60000) / 86400000 + 25569;
+    }
+
+    /** Builds a real .xlsx workbook with one sheet (no library needed) */
+    function buildXlsx(sheetName, widths, rows, rtl) {
+      const esc = v => v.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const col = i => String.fromCharCode(65 + i);
+      const xmlHead = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+      const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+      const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      const pkg = 'http://schemas.openxmlformats.org/package/2006';
+      const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+
+      const sheetRows = rows.map((cells, r) => `<row r="${r + 1}" ht="${r ? 20 : 26}" customHeight="1">` +
+        cells.map((c, i) => {
+          if (!c) return '';
+          const at = `r="${col(i)}${r + 1}" s="${c[2]}"`;
+          return c[0] === 'num' ? `<c ${at}><v>${c[1]}</v></c>`
+            : `<c ${at} t="inlineStr"><is><t xml:space="preserve">${esc(c[1])}</t></is></c>`;
+        }).join('') + '</row>').join('');
+
+      const border = '<left/><right/><top/><bottom style="thin"><color rgb="FFD9E2D0"/></bottom><diagonal/>';
+      const xf = (numFmt, font, fill, align) =>
+        `<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fill}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment ${align ? `horizontal="${align}" ` : ''}vertical="center"/></xf>`;
+
+      const files = {
+        '[Content_Types].xml': `<Types xmlns="${pkg}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${mime}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/></Types>`,
+        '_rels/.rels': `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+        'xl/workbook.xml': `<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+        'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+        // Cell styles: 1 header, 2 text, 3 number, 4 percent, 5 date, 6 duration
+        'xl/styles.xml': `<styleSheet xmlns="${main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="[m]:ss"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF427C27"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${border}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0, 1, 2, 'center')}${xf(49, 0, 0, '')}${xf(0, 0, 0, 'center')}${xf(9, 0, 0, 'center')}${xf(164, 0, 0, 'center')}${xf(165, 0, 0, 'center')}</cellXfs></styleSheet>`,
+        'xl/worksheets/sheet1.xml': `<worksheet xmlns="${main}"><sheetViews><sheetView${rtl ? ' rightToLeft="1"' : ''} workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${col(widths.length - 1)}${rows.length}"/></worksheet>`
+      };
+      return zipFiles(Object.entries(files).map(([name, xml]) => [name, xmlHead + xml]), `${mime}.sheet`);
+    }
+
+    /** Minimal ZIP writer (an .xlsx file is a ZIP of XML files) */
+    function zipFiles(entries, type) {
+      const enc = new TextEncoder();
+      const crc32 = (data) => {
+        let crc = ~0;
+        for (const byte of data) {
+          crc ^= byte;
+          for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xEDB88320 & -(crc & 1));
+        }
+        return ~crc >>> 0;
+      };
+      // Little-endian fields given as [value, bytes]
+      const pack = (...fields) => Uint8Array.from(fields.flatMap(([v, n]) =>
+        Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255)));
+
+      const parts = [], directory = [];
+      let offset = 0;
+      entries.forEach(([name, text]) => {
+        const fileName = enc.encode(name), data = enc.encode(text);
+        // version, UTF-8 flag, stored, time, date (1980-01-01), crc, sizes, name length, extra length
+        const info = [[20, 2], [0x800, 2], [0, 2], [0, 2], [33, 2], [crc32(data), 4], [data.length, 4], [data.length, 4], [fileName.length, 2], [0, 2]];
+        const header = pack([0x04034b50, 4], ...info);
+        directory.push(pack([0x02014b50, 4], [20, 2], ...info, [0, 2], [0, 2], [0, 2], [0, 4], [offset, 4]), fileName);
+        parts.push(header, fileName, data);
+        offset += header.length + fileName.length + data.length;
+      });
+      const dirSize = directory.reduce((sum, p) => sum + p.length, 0);
+      const end = pack([0x06054b50, 4], [0, 2], [0, 2], [entries.length, 2], [entries.length, 2], [dirSize, 4], [offset, 4], [0, 2]);
+      return new Blob([...parts, ...directory, end], { type });
+    }
+
+    window.copySummaryReport = function () {
+      const total = submissions.length;
+      const countryCounts = {};
+      let sumPct = 0;
+      submissions.forEach(s => {
+        countryCounts[s.country] = (countryCounts[s.country] || 0) + 1;
+        sumPct += (s.percentage || 0);
+      });
+      const avg = total ? Math.round(sumPct / total) : 0;
+      const countriesLines = Object.entries(countryCounts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([k, v]) => `- ${countryLabel(k)}: ${v}`)
+        .join('\n');
+
+      const report = [
+        t('rTitle'),
+        `${t('kTotal')}: ${total}`,
+        `${t('kCountries')}: ${Object.keys(countryCounts).length}`,
+        `${t('kAvg')}: ${avg}%`,
+        '',
+        t('rBy'),
+        countriesLines || '-'
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = report;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(t('copied'));
+      } catch (err) {
+        showToast(t('copyFail'), true);
+      }
+      document.body.removeChild(ta);
+    };
+
+    /* =====================================================================
+     * 10. HELPERS & INITIALIZATION
+     * ===================================================================== */
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-text').textContent = msg;
+      icon.className = isError
+        ? 'fa-solid fa-circle-exclamation text-red-400'
+        : 'fa-solid fa-circle-check text-limegold';
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // Boot application
+    refreshSubmissions();
+    applyRoute();
+    if (SHEET_URL) {
+      document.getElementById('test-pin-hint').remove();
+      flushPending();
+    } else {
+      setBadge('testMode');
+    }
+  </script>
+</body>
+</html>
