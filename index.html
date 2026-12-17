@@ -116,7 +116,9 @@
       html.country-open { overflow: hidden; }
     }
     @media (max-width: 639px) and (max-height: 820px) {
-      .hero-text, #step-line { display: none; }
+      #step-line { display: none; }
+      .hero-line { margin: 6px 0 7px !important; }
+      .hero-text { line-height: 1.55 !important; }
       .hero-panel { padding: 12px 16px !important; }
       .hero-logo { width: 84px !important; padding: 7px !important; margin-bottom: 6px !important; border-radius: 18px !important; }
       .hero-panel h2 { font-size: 18px; }
@@ -140,13 +142,17 @@
       #thanks-head .thanks-check { width: 60px; height: 60px; font-size: 28px; margin-bottom: 10px !important; border-radius: 18px; }
       #thanks-head .thanks-pill { margin-top: 12px !important; }
       #thanks-body { padding: 14px !important; }
-      #thanks-body .thanks-card { padding: 12px !important; margin-bottom: 12px !important; gap: 0; }
+      #thanks-body .thanks-big { margin: 4px 0 14px; }
       #thankyou-logo-slot { display: none; }
     }
-    @media (max-width: 639px) and (max-height: 600px) {
+    @media (max-width: 639px) and (max-height: 660px) {
       #badge-row { display: none !important; }
       #question-text { font-size: 15.5px; }
-      .hero-logo { width: 64px !important; }
+      .hero-logo { width: 56px !important; padding: 5px !important; border-radius: 14px !important; }
+      .hero-panel { padding: 9px 12px !important; }
+      .hero-line { display: none !important; }
+      .hero-text { font-size: 11px; line-height: 1.5 !important; margin-top: 2px; }
+      #form-intro p { display: none; }
       html[data-route="main"] main { padding-top: 6px; padding-bottom: 6px; }
       #options-container { gap: 6px !important; }
       html[data-route="main"] footer { padding: 0 0 3px; line-height: 1; }
@@ -160,6 +166,10 @@
       #options-container .option-btn { min-height: 46px; padding: 5px 12px !important; }
       #form-nav-wrap { margin-top: 9px !important; }
       #thanks-head { padding: 9px 12px !important; }
+    }
+    @media (max-width: 639px) and (min-height: 661px) and (max-height: 700px) {
+      .hero-logo { width: 66px !important; }
+      #form-intro p { display: none; }
     }
     @media (max-width: 639px) and (max-height: 700px) {
       /* Malayalam runs longer than the other languages */
@@ -245,6 +255,41 @@
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(12px) scale(0.99); }
       to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Thank-you emblem: the logo shows, fades away, then the check is drawn */
+    .tc-logo { animation: tcLogo 1.7s ease both .2s; }
+    .tc-mark path { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: tcDraw .55s cubic-bezier(.5,0,.2,1) forwards 1.9s; }
+    .thanks-check::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; border: 3px solid #d4e157; opacity: 0; animation: tcRing .8s ease-out 2.3s; }
+    @keyframes tcLogo {
+      0% { opacity: 0; transform: scale(.6); }
+      22% { opacity: 1; transform: scale(1.06); }
+      32%, 78% { opacity: 1; transform: none; }
+      100% { opacity: 0; transform: scale(.7); }
+    }
+    @keyframes tcDraw { 1% { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+    @keyframes tcRing { from { opacity: .9; transform: none; } to { opacity: 0; transform: scale(1.5); } }
+    @media (prefers-reduced-motion: reduce) {
+      .tc-logo { display: none !important; }
+      .tc-mark path { animation: none; opacity: 1; stroke-dashoffset: 0; }
+      .thanks-check::after { animation: none; }
+    }
+
+    /* Short wait screen while the answers are sent */
+    #sending { opacity: 0; transition: opacity .3s ease; }
+    #sending.show { opacity: 1; }
+    #sending .track { stroke: rgba(255,255,255,.18); }
+    #sending .bar { stroke: #d4e157; stroke-dasharray: 100; stroke-dashoffset: 100; }
+    #sending.show .bar { stroke-dashoffset: 10; transition: stroke-dashoffset 4s cubic-bezier(.15,.7,.3,1); }
+    #sending.done .bar { stroke-dashoffset: 0; transition: stroke-dashoffset .35s ease-out; }
+    #sending .breathe { animation: breathe 1.8s ease-in-out infinite; }
+    #sending .dots i { width: 8px; height: 8px; border-radius: 50%; background: #d4e157; animation: dotWave 1.2s ease-in-out infinite; }
+    #sending .dots i:nth-child(2) { animation-delay: .15s; }
+    #sending .dots i:nth-child(3) { animation-delay: .3s; }
+    @keyframes breathe { 50% { transform: scale(1.06); } }
+    @keyframes dotWave { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-8px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      #sending .breathe, #sending .dots i { animation: none; }
     }
 
     @keyframes popIn {
@@ -343,8 +388,9 @@
               <div id="hero-logo-slot" class="w-full"></div>
             </div>
 
-            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug" data-i18n="heroTitle">Discover Heritage &amp; Wisdom</h2>
-            <p class="text-xs sm:text-sm text-iic-100/95 mt-1.5 max-w-xs leading-relaxed hero-text" data-i18n="heroText">Share your responses in our quick 10-question form about Jabreen Castle and Islamic knowledge.</p>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-snug" data-i18n="heroTitle">Test Your Knowledge</h2>
+            <span aria-hidden="true" class="hero-line block w-10 h-[3px] rounded-full bg-limegold my-3"></span>
+            <p class="hero-text text-[13px] sm:text-[15px] text-white/90 max-w-[330px] leading-relaxed" style="text-wrap: balance" data-i18n="heroText">Share your responses in our quick 10‑question form about Oman and Islamic knowledge.</p>
           </div>
 
           <!-- Feature Highlights Strip -->
@@ -502,6 +548,21 @@
       </div>
     </section>
 
+    <!-- Wait screen between the last question and the thank-you page -->
+    <div data-page="main" id="sending" class="hidden fixed inset-0 z-50 arch-glow text-white flex flex-col items-center justify-center text-center p-6" role="status">
+      <div class="relative w-40 h-40 mb-7">
+        <svg viewBox="0 0 36 36" class="absolute inset-0 w-full h-full -rotate-90" fill="none" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+          <circle class="track" cx="18" cy="18" r="16.5"/>
+          <circle class="bar" cx="18" cy="18" r="16.5" pathLength="100"/>
+        </svg>
+        <div class="breathe absolute inset-5 rounded-full bg-white shadow-xl shadow-black/15 p-6 flex items-center justify-center">
+          <div id="sending-logo-slot" class="w-full"></div>
+        </div>
+      </div>
+      <p class="text-lg sm:text-xl font-bold leading-relaxed" data-i18n="sending">Sending your response...</p>
+      <div class="dots flex gap-2 mt-5" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+
     <!-- ==================== VIEW 3: THANK YOU PAGE (FORM CONFIRMATION) ==================== -->
     <section data-page="main" id="view-thankyou" class="hidden fade-in w-full max-w-2xl mx-auto">
       <div class="glass-card rounded-[2rem] shadow-2xl shadow-iic-900/10 border border-iic-100/90 overflow-hidden">
@@ -518,8 +579,9 @@
             </div>
 
             <!-- Animated Checkmark Emblem -->
-            <div class="thanks-check w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/95 text-iic-600 shadow-2xl shadow-black/15 flex items-center justify-center text-4xl sm:text-5xl mb-6 pop-in border-4 border-limegold/70">
-              <i class="fa-solid fa-check"></i>
+            <div class="thanks-check relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white/95 text-iic-600 shadow-2xl shadow-black/15 flex items-center justify-center text-4xl sm:text-5xl mb-6 pop-in border-4 border-limegold/70">
+              <div id="thanks-logo-slot" class="tc-logo absolute inset-0 p-[16%] flex items-center justify-center"></div>
+              <svg class="tc-mark w-[62%] h-[62%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.8 9.8 18 19.5 7" pathLength="1"/></svg>
             </div>
 
             <h2 id="thankyou-greeting" class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
@@ -536,13 +598,7 @@
 
         <!-- Hospitality Footer & New Participant Action -->
         <div id="thanks-body" class="p-5 sm:p-8 text-center">
-          <div class="thanks-card flex flex-col sm:flex-row items-center justify-center gap-4 p-4 sm:p-5 rounded-2xl bg-iic-50/70 border border-iic-100 mb-6 text-start">
-            <div id="thankyou-logo-slot" class="w-16 h-16 shrink-0 bg-white rounded-2xl p-2 shadow-sm border border-iic-100"></div>
-            <div class="text-center sm:text-start">
-              <p class="text-sm font-extrabold text-iic-900" data-i18n="tyVisit">We are glad you took part!</p>
-              <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="tyHosts">Feel free to speak with our hosts at the Islamic Information Center if you have any questions or would like complimentary booklets.</p>
-            </div>
-          </div>
+          <p class="thanks-big text-[26px] sm:text-4xl font-extrabold text-iic-700 leading-snug mb-6" style="text-wrap: balance" data-i18n="tyVisit">We are glad you took part!</p>
 
           <button onclick="resetForNewParticipant()"
             class="w-full sm:w-auto sm:min-w-[260px] py-4 px-8 rounded-2xl bg-gradient-to-r from-iic-600 via-iic-500 to-iic-600 hover:from-iic-700 hover:to-iic-600 text-white font-bold text-base shadow-xl shadow-iic-600/25 active:scale-[0.985] transition inline-flex items-center justify-center gap-2.5">
@@ -576,6 +632,11 @@
           </div>
 
           <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button id="refresh-btn" onclick="refreshAdmin()"
+              class="px-3 py-2.5 rounded-xl bg-iic-600 hover:bg-iic-700 disabled:opacity-70 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-rotate"></i>
+              <span class="font-arabic" data-i18n="refresh">Refresh</span>
+            </button>
             <button onclick="exportExcel()"
               class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
               <i class="fa-solid fa-file-excel"></i>
@@ -587,9 +648,14 @@
               <span class="font-arabic" data-i18n="copy">Copy report</span>
             </button>
             <button onclick="exitAdmin()"
-              class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-arrow-left rtl:rotate-180"></i>
               <span class="font-arabic" data-i18n="toForm">Form page</span>
+            </button>
+            <button onclick="signOutAdmin()"
+              class="col-span-2 px-3 py-2.5 rounded-xl border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-right-from-bracket rtl:rotate-180"></i>
+              <span class="font-arabic" data-i18n="signOut">Sign out</span>
             </button>
           </div>
         </div>
@@ -731,6 +797,7 @@
         <p id="admin-pin-error" class="hidden text-xs text-red-600 font-semibold text-center"></p>
         <button type="submit"
           class="w-full py-3 rounded-2xl bg-iic-600 hover:bg-iic-700 text-white font-bold text-sm shadow-md transition" data-i18n="unlock">Open dashboard</button>
+        <p class="text-[11px] text-slate-500 text-center leading-relaxed" data-i18n="weekNote"></p>
       </form>
     </div>
   </div>
@@ -862,7 +929,8 @@
     // Mount the crisp vector logos across the UI
     document.getElementById('header-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'hdr' });
     document.getElementById('hero-logo-slot').innerHTML = generateIICLogoSVG({ showText: true, idSuffix: 'hero' });
-    document.getElementById('thankyou-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'ty' });
+    document.getElementById('thanks-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'ty' });
+    document.getElementById('sending-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'send' });
     document.getElementById('admin-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'admin' });
     document.getElementById('admin-pin-logo-slot').innerHTML = generateIICLogoSVG({ showText: false, idSuffix: 'pin' });
     /* =====================================================================
@@ -879,8 +947,8 @@
       formName: ["Quick Knowledge Form", "نموذج المعرفة السريع"],
       adminName: ["Admin Dashboard", "لوحة الإدارة"],
       heroTag: ["Sultanate of Oman • Interactive Experience", "سلطنة عُمان • تجربة تفاعلية"],
-      heroTitle: ["Discover Heritage & Wisdom", "اكتشف التراث والحكمة"],
-      heroText: ["Share your responses in our quick 10-question form about Jabreen Castle and Islamic knowledge.", "شاركنا إجاباتك في نموذج سريع من 10 أسئلة عن حصن جبرين والمعرفة الإسلامية."],
+      heroTitle: ["Test Your Knowledge", "اختبر معلوماتك"],
+      heroText: ["Share your responses in our quick 10‑question form about Oman and Islamic knowledge.", "شاركنا إجاباتك في نموذج سريع من 10 أسئلة عن عُمان والمعرفة الإسلامية."],
       f1: ["10 Questions", "10 أسئلة"],
       f2: ["~2 Minutes", "دقيقتان تقريبًا"],
       f3: ["Quick Form", "نموذج سريع"],
@@ -896,11 +964,15 @@
       back: ["Back", "رجوع"],
       tyText: ["We truly appreciate your time and interest in learning about Islam and Omani heritage.", "نقدّر وقتك واهتمامك بالتعرّف على الإسلام والتراث العُماني."],
       tyVisit: ["We are glad you took part!", "سعدنا بمشاركتك!"],
-      tyHosts: ["Feel free to speak with our hosts at the Islamic Information Center if you have any questions or would like complimentary booklets.", "فريق المركز في خدمتك لأي سؤال، والكتيبات المجانية متوفرة لمن يرغب."],
       newP: ["New Participant", "مشارك جديد"],
       dashTitle: ["Dashboard & Statistics", "لوحة الإدارة والإحصائيات"],
       dashSub: ["Participants, countries and results, live", "متابعة المشاركين والدول والنتائج أولًا بأول"],
       export: ["Export Excel", "تصدير Excel"],
+      signOut: ["Sign out", "تسجيل الخروج"],
+      opening: ["Opening...", "جارٍ الدخول..."],
+      weekNote: ["You stay signed in on this device for a week.", "يبقى دخولك محفوظًا على هذا الجهاز لمدة أسبوع."],
+      refresh: ["Refresh", "تحديث"],
+      refreshed: ["List is up to date", "تم تحديث القائمة"],
       copy: ["Copy report", "نسخ التقرير"],
       toForm: ["Form page", "صفحة النموذج"],
       kTotal: ["Total participants", "إجمالي المشاركين"],
@@ -965,8 +1037,8 @@
     const MORE_LANGS = {
       ur: {
         language: "زبان", madeBy: "تیار کردہ", close: "بند کریں", formName: "فوری معلوماتی فارم",
-        heroTag: "سلطنتِ عمان • ایک دلچسپ تجربہ", heroTitle: "ورثہ اور حکمت دریافت کریں",
-        heroText: "جبرین قلعے اور اسلامی معلومات کے بارے میں 10 سوالات کے مختصر فارم میں اپنے جوابات دیں۔",
+        heroTag: "سلطنتِ عمان • ایک دلچسپ تجربہ", heroTitle: "اپنی معلومات آزمائیں",
+        heroText: "عمان اور اسلامی معلومات کے بارے میں 10 سوالات کے مختصر فارم میں اپنے جوابات دیں۔",
         f1: "10 سوالات", f2: "تقریباً 2 منٹ", f3: "مختصر فارم",
         step1: "مرحلہ 1 از 2 • فوری اندراج", welcome: "خوش آمدید!", welcomeText: "فارم شروع کرنے کے لیے اپنا نام اور قومیت درج کریں۔",
         nameLabel: "پورا نام", namePh: "آپ کا نام کیا ہے؟", countryLabel: "قومیت", countryPh: "اپنا ملک منتخب کریں",
@@ -975,7 +1047,6 @@
         qBadge: "سوال {n} از {t}", mc: "درست جواب چنیں", tf: "صحیح یا غلط", yes: "صحیح", no: "غلط",
         thanks: "شکریہ، {n}!", tyText: "اسلام اور عمانی ورثے کو جاننے میں آپ کی دلچسپی اور وقت کی ہم قدر کرتے ہیں۔",
         tyVisit: "آپ کی شرکت سے ہمیں خوشی ہوئی!",
-        tyHosts: "اگر آپ کا کوئی سوال ہو یا مفت کتابچے چاہییں تو بلا جھجھک ہمارے میزبانوں سے بات کریں۔",
         newP: "نیا شریک", sending: "آپ کے جوابات بھیجے جا رہے ہیں...", sent: "آپ کے جوابات کامیابی سے بھیج دیے گئے",
         waiting: "اس فون میں محفوظ ہے۔ بھیجنے کے لیے انٹرنیٹ کے ساتھ یہ صفحہ دوبارہ کھولیں", notSent: "آپ کے جوابات نہیں بھیجے جا سکے",
         errName: "براہِ کرم اپنا نام درج کریں (کم از کم 2 حروف)۔", errCountry: "براہِ کرم اپنی قومیت منتخب کریں۔", use: "استعمال کریں", other: "دیگر",
@@ -991,12 +1062,12 @@
           "خدا کی سچی وحی کو یہ بتانا چاہیے کہ خدا کون ہے، اس نے ہمیں کیوں پیدا کیا اور اس زندگی کے بعد کیا ہوگا۔",
           "قرآن ایسی قدیم عربی میں نازل ہوا جو آج کوئی نہیں بولتا۔"
         ],
-        opts: { 1: ["پندرہویں صدی", "سولہویں صدی", "سترہویں صدی", "انیسویں صدی"], 6: ["دنیا", "برزخ", "آخرت", "جنت"] }
+        opts: { 1: ["پندرہویں صدی", "سولہویں صدی", "سترہویں صدی", "اٹھارہویں صدی"], 6: ["رحمِ مادر", "برزخ", "آخرت", "ان میں سے کوئی نہیں"] }
       },
       hi: {
         language: "भाषा", madeBy: "निर्माता:", close: "बंद करें", formName: "त्वरित ज्ञान फ़ॉर्म",
-        heroTag: "ओमान सल्तनत • एक रोचक अनुभव", heroTitle: "विरासत और ज्ञान को जानें",
-        heroText: "जबरीन किले और इस्लामी ज्ञान के बारे में 10 सवालों के छोटे फ़ॉर्म में अपने जवाब दें।",
+        heroTag: "ओमान सल्तनत • एक रोचक अनुभव", heroTitle: "अपना ज्ञान परखें",
+        heroText: "ओमान और इस्लामी ज्ञान के बारे में 10 सवालों के छोटे फ़ॉर्म में अपने जवाब दें।",
         f1: "10 सवाल", f2: "लगभग 2 मिनट", f3: "छोटा फ़ॉर्म",
         step1: "चरण 1 / 2 • त्वरित पंजीकरण", welcome: "स्वागत है!", welcomeText: "फ़ॉर्म शुरू करने के लिए अपना नाम और राष्ट्रीयता भरें।",
         nameLabel: "पूरा नाम", namePh: "आपका नाम क्या है?", countryLabel: "राष्ट्रीयता", countryPh: "अपना देश चुनें",
@@ -1005,7 +1076,6 @@
         qBadge: "सवाल {n} / {t}", mc: "सही उत्तर चुनें", tf: "सही या गलत", yes: "सही", no: "गलत",
         thanks: "धन्यवाद, {n}!", tyText: "इस्लाम और ओमान की विरासत को जानने में आपकी रुचि और समय के लिए हम आभारी हैं।",
         tyVisit: "आपके भाग लेने से हमें खुशी हुई!",
-        tyHosts: "कोई सवाल हो या मुफ़्त पुस्तिकाएँ चाहिए हों, तो बेझिझक हमारे मेज़बानों से बात करें।",
         newP: "नया प्रतिभागी", sending: "आपके जवाब भेजे जा रहे हैं...", sent: "आपके जवाब सफलतापूर्वक भेज दिए गए",
         waiting: "इस फ़ोन में सहेजा गया। भेजने के लिए इंटरनेट के साथ यह पेज फिर खोलें", notSent: "आपके जवाब नहीं भेजे जा सके",
         errName: "कृपया अपना नाम लिखें (कम से कम 2 अक्षर)।", errCountry: "कृपया अपनी राष्ट्रीयता चुनें।", use: "यह लिखें:", other: "अन्य",
@@ -1021,12 +1091,12 @@
           "ईश्वर की सच्ची वाणी को बताना चाहिए कि ईश्वर कौन है, उसने हमें क्यों बनाया और इस जीवन के बाद क्या होगा।",
           "क़ुरआन ऐसी प्राचीन अरबी में उतरा जिसे आज कोई नहीं बोलता।"
         ],
-        opts: { 1: ["15वीं सदी", "16वीं सदी", "17वीं सदी", "19वीं सदी"], 6: ["दुनिया", "बरज़ख़", "आख़िरत", "जन्नत"] }
+        opts: { 1: ["15वीं सदी", "16वीं सदी", "17वीं सदी", "18वीं सदी"], 6: ["गर्भ", "बरज़ख़", "आख़िरत", "इनमें से कोई नहीं"] }
       },
       bn: {
         language: "ভাষা", madeBy: "নির্মাণে", close: "বন্ধ করুন", formName: "সংক্ষিপ্ত জ্ঞান ফর্ম",
-        heroTag: "ওমান সালতানাত • একটি আনন্দময় অভিজ্ঞতা", heroTitle: "ঐতিহ্য ও প্রজ্ঞা আবিষ্কার করুন",
-        heroText: "জাবরিন দুর্গ ও ইসলামি জ্ঞান নিয়ে ১০টি প্রশ্নের ছোট ফর্মে আপনার উত্তর দিন।",
+        heroTag: "ওমান সালতানাত • একটি আনন্দময় অভিজ্ঞতা", heroTitle: "আপনার জ্ঞান যাচাই করুন",
+        heroText: "ওমান ও ইসলামি জ্ঞান নিয়ে ১০টি প্রশ্নের ছোট ফর্মে আপনার উত্তর দিন।",
         f1: "১০টি প্রশ্ন", f2: "প্রায় ২ মিনিট", f3: "ছোট ফর্ম",
         step1: "ধাপ 1 / 2 • দ্রুত নিবন্ধন", welcome: "স্বাগতম!", welcomeText: "ফর্ম শুরু করতে আপনার নাম ও জাতীয়তা লিখুন।",
         nameLabel: "পূর্ণ নাম", namePh: "আপনার নাম কী?", countryLabel: "জাতীয়তা", countryPh: "আপনার দেশ বেছে নিন",
@@ -1035,7 +1105,6 @@
         qBadge: "প্রশ্ন {n} / {t}", mc: "সঠিক উত্তর বাছুন", tf: "সত্য বা মিথ্যা", yes: "সত্য", no: "মিথ্যা",
         thanks: "ধন্যবাদ, {n}!", tyText: "ইসলাম ও ওমানের ঐতিহ্য জানতে আপনার আগ্রহ ও সময়ের জন্য আমরা কৃতজ্ঞ।",
         tyVisit: "আপনার অংশগ্রহণে আমরা আনন্দিত!",
-        tyHosts: "কোনো প্রশ্ন থাকলে বা বিনামূল্যের পুস্তিকা চাইলে নির্দ্বিধায় আমাদের আয়োজকদের সঙ্গে কথা বলুন।",
         newP: "নতুন অংশগ্রহণকারী", sending: "আপনার উত্তর পাঠানো হচ্ছে...", sent: "আপনার উত্তর সফলভাবে পাঠানো হয়েছে",
         waiting: "এই ফোনে সংরক্ষিত আছে। পাঠাতে ইন্টারনেটসহ পেজটি আবার খুলুন", notSent: "আপনার উত্তর পাঠানো যায়নি",
         errName: "অনুগ্রহ করে আপনার নাম লিখুন (কমপক্ষে ২ অক্ষর)।", errCountry: "অনুগ্রহ করে আপনার জাতীয়তা বেছে নিন।", use: "ব্যবহার করুন:", other: "অন্যান্য",
@@ -1051,12 +1120,12 @@
           "সৃষ্টিকর্তার সত্য ওহির ব্যাখ্যা করা উচিত তিনি কে, কেন আমাদের সৃষ্টি করেছেন এবং এই জীবনের পরে কী হবে।",
           "কুরআন এমন প্রাচীন আরবিতে অবতীর্ণ হয়েছে যা আজ কেউ বলে না।"
         ],
-        opts: { 1: ["১৫শ শতাব্দী", "১৬শ শতাব্দী", "১৭শ শতাব্দী", "১৯শ শতাব্দী"], 6: ["দুনিয়া", "বারযাখ", "আখিরাত", "জান্নাত"] }
+        opts: { 1: ["১৫শ শতাব্দী", "১৬শ শতাব্দী", "১৭শ শতাব্দী", "১৮শ শতাব্দী"], 6: ["মাতৃগর্ভ", "বারযাখ", "আখিরাত", "উপরের কোনোটিই নয়"] }
       },
       ml: {
         language: "ഭാഷ", madeBy: "നിർമ്മാണം", close: "അടയ്ക്കുക", formName: "ലഘു വിജ്ഞാന ഫോം",
-        heroTag: "ഒമാൻ സുൽത്താനേറ്റ് • ഒരു നല്ല അനുഭവം", heroTitle: "പൈതൃകവും ജ്ഞാനവും അറിയൂ",
-        heroText: "ജബ്രീൻ കോട്ടയെയും ഇസ്ലാമിക അറിവിനെയും കുറിച്ചുള്ള 10 ചോദ്യങ്ങളുടെ ചെറിയ ഫോമിൽ നിങ്ങളുടെ ഉത്തരങ്ങൾ നൽകൂ.",
+        heroTag: "ഒമാൻ സുൽത്താനേറ്റ് • ഒരു നല്ല അനുഭവം", heroTitle: "നിങ്ങളുടെ അറിവ് പരീക്ഷിക്കൂ",
+        heroText: "ഒമാനെയും ഇസ്ലാമിക അറിവിനെയും കുറിച്ചുള്ള 10 ചോദ്യങ്ങളുടെ ചെറിയ ഫോമിൽ നിങ്ങളുടെ ഉത്തരങ്ങൾ നൽകൂ.",
         f1: "10 ചോദ്യങ്ങൾ", f2: "ഏകദേശം 2 മിനിറ്റ്", f3: "ചെറിയ ഫോം",
         step1: "ഘട്ടം 1 / 2 • രജിസ്ട്രേഷൻ", welcome: "സ്വാഗതം!", welcomeText: "തുടങ്ങാൻ നിങ്ങളുടെ പേരും ദേശീയതയും നൽകുക.",
         nameLabel: "മുഴുവൻ പേര്", namePh: "നിങ്ങളുടെ പേരെന്താണ്?", countryLabel: "ദേശീയത", countryPh: "രാജ്യം തിരഞ്ഞെടുക്കുക",
@@ -1065,7 +1134,6 @@
         qBadge: "ചോദ്യം {n} / {t}", mc: "ശരിയുത്തരം തിരഞ്ഞെടുക്കുക", tf: "ശരിയോ തെറ്റോ", yes: "ശരി", no: "തെറ്റ്",
         thanks: "നന്ദി, {n}!", tyText: "ഇസ്ലാമിനെയും ഒമാനി പൈതൃകത്തെയും അറിയാനുള്ള നിങ്ങളുടെ താൽപ്പര്യത്തിനും സമയത്തിനും നന്ദി.",
         tyVisit: "നിങ്ങൾ പങ്കെടുത്തതിൽ ഞങ്ങൾക്ക് സന്തോഷമുണ്ട്!",
-        tyHosts: "ചോദ്യങ്ങളുണ്ടെങ്കിലോ സൗജന്യ ലഘുലേഖകൾ വേണമെങ്കിലോ ഞങ്ങളുടെ ആതിഥേയരോട് സംസാരിക്കൂ.",
         newP: "പുതിയ പങ്കാളി", sending: "ഉത്തരങ്ങൾ അയയ്ക്കുന്നു...", sent: "ഉത്തരങ്ങൾ വിജയകരമായി അയച്ചു",
         waiting: "ഫോണിൽ സേവ് ചെയ്തു. അയയ്ക്കാൻ ഇന്റർനെറ്റുള്ളപ്പോൾ പേജ് വീണ്ടും തുറക്കുക", notSent: "ഉത്തരങ്ങൾ അയയ്ക്കാനായില്ല",
         errName: "ദയവായി പേര് നൽകുക (കുറഞ്ഞത് 2 അക്ഷരം).", errCountry: "ദയവായി ദേശീയത തിരഞ്ഞെടുക്കുക.", use: "ഉപയോഗിക്കുക:", other: "മറ്റുള്ളവ",
@@ -1081,12 +1149,12 @@
           "ദൈവം ആരാണ്, എന്തിന് നമ്മെ സൃഷ്ടിച്ചു, ഈ ജീവിതത്തിന് ശേഷം എന്ത് എന്നിവ ദൈവത്തിൽ നിന്നുള്ള യഥാർത്ഥ വെളിപാട് വിശദീകരിക്കണം.",
           "ഇന്ന് ആരും സംസാരിക്കാത്ത പുരാതന അറബിയിലാണ് ഖുർആൻ അവതരിച്ചത്."
         ],
-        opts: { 1: ["പതിനഞ്ചാം നൂറ്റാണ്ട്", "പതിനാറാം നൂറ്റാണ്ട്", "പതിനേഴാം നൂറ്റാണ്ട്", "പത്തൊമ്പതാം നൂറ്റാണ്ട്"], 6: ["ദുൻയാ", "ബർസഖ്", "ആഖിറ", "ജന്ന"] }
+        opts: { 1: ["പതിനഞ്ചാം നൂറ്റാണ്ട്", "പതിനാറാം നൂറ്റാണ്ട്", "പതിനേഴാം നൂറ്റാണ്ട്", "പതിനെട്ടാം നൂറ്റാണ്ട്"], 6: ["ഗർഭപാത്രം", "ബർസഖ്", "ആഖിറ", "ഇവയൊന്നുമല്ല"] }
       },
       sw: {
         language: "Lugha", madeBy: "Imetengenezwa na", close: "Funga", formName: "Fomu Fupi ya Maarifa",
-        heroTag: "Usultani wa Oman • Uzoefu Shirikishi", heroTitle: "Gundua Urithi na Hekima",
-        heroText: "Tupe majibu yako katika fomu fupi ya maswali 10 kuhusu Ngome ya Jabreen na maarifa ya Kiislamu.",
+        heroTag: "Usultani wa Oman • Uzoefu Shirikishi", heroTitle: "Pima Maarifa Yako",
+        heroText: "Tupe majibu yako katika fomu fupi ya maswali 10 kuhusu Oman na maarifa ya Kiislamu.",
         f1: "Maswali 10", f2: "Dakika 2 hivi", f3: "Fomu fupi",
         step1: "Hatua 1 kati ya 2 • Usajili", welcome: "Karibu!", welcomeText: "Andika jina na uraia wako ili kuanza.",
         nameLabel: "Jina Kamili", namePh: "Jina lako nani?", countryLabel: "Uraia", countryPh: "Chagua nchi yako",
@@ -1095,7 +1163,6 @@
         qBadge: "Swali {n} kati ya {t}", mc: "Chagua jibu sahihi", tf: "Kweli au Si kweli", yes: "Kweli", no: "Si kweli",
         thanks: "Asante, {n}!", tyText: "Tunathamini muda wako na nia yako ya kujifunza kuhusu Uislamu na urithi wa Oman.",
         tyVisit: "Tumefurahi kwa ushiriki wako!",
-        tyHosts: "Ukiwa na swali au ukihitaji vijitabu vya bure, zungumza na wenyeji wetu bila kusita.",
         newP: "Mshiriki Mpya", sending: "Majibu yako yanatumwa...", sent: "Majibu yako yametumwa",
         waiting: "Yamehifadhiwa kwenye simu hii. Fungua tena ukurasa huu ukiwa na intaneti ili kuyatuma", notSent: "Majibu yako hayakutumwa",
         errName: "Tafadhali andika jina lako (angalau herufi 2).", errCountry: "Tafadhali chagua uraia wako.", use: "Tumia", other: "Nyingine",
@@ -1111,7 +1178,7 @@
           "Ufunuo wa kweli kutoka kwa Mungu unapaswa kueleza Mungu ni nani, kwa nini alituumba na nini cha kutarajia baada ya maisha haya.",
           "Qur'ani iliteremshwa kwa Kiarabu cha kale ambacho hakuna anayekizungumza leo."
         ],
-        opts: { 1: ["Karne ya 15", "Karne ya 16", "Karne ya 17", "Karne ya 19"], 6: ["Dunia", "Barzakh", "Akhera", "Pepo (Jannah)"] }
+        opts: { 1: ["Karne ya 15", "Karne ya 16", "Karne ya 17", "Karne ya 18"], 6: ["Tumbo la uzazi", "Barzakh", "Akhera", "Hakuna kati ya hayo"] }
       }
     };
     const isAr = () => uiLang() === 'ar';
@@ -1238,12 +1305,12 @@
         id: 1,
         type: 'mc',
         question: "Jabreen Castle is a historical palace dedicated to art, science, and Islamic scholarship. It was built by Imam Bil'arab bin Sultan in the:",
-        questionAr: "حصن جبرين قصر تاريخي مخصص للفن والعلم والدراسات الإسلامية. بناه الإمام بلعرب بن سلطان في:",
+        questionAr: "قلعة جبرين قصر تاريخي مخصص للفن والعلم والدراسات الإسلامية. بناها الإمام بلعرب بن سلطان في:",
         options: [
           { key: 'a', text: '15th Century', ar: 'القرن الخامس عشر' },
           { key: 'b', text: '16th Century', ar: 'القرن السادس عشر' },
           { key: 'c', text: '17th Century', ar: 'القرن السابع عشر' },
-          { key: 'd', text: '19th Century', ar: 'القرن التاسع عشر' }
+          { key: 'd', text: '18th Century', ar: 'القرن الثامن عشر' }
         ],
         correct: 'c',
         note: "Built around 1675 CE (17th Century), Jabreen Castle served as a renowned center of learning, art, astronomy, and Islamic scholarship in Oman."
@@ -1302,10 +1369,10 @@
         question: "The stage that comes after death and before resurrection is called:",
         questionAr: "المرحلة التي تأتي بعد الموت وقبل البعث تسمى:",
         options: [
-          { key: 'a', text: 'Dunya', ar: 'الدنيا' },
+          { key: 'a', text: 'The Womb', ar: 'الرَّحِم' },
           { key: 'b', text: 'Barzakh', ar: 'البرزخ' },
-          { key: 'c', text: 'Akhirah', ar: 'الآخرة' },
-          { key: 'd', text: 'Jannah', ar: 'الجنة' }
+          { key: 'c', text: 'Akherah', ar: 'الآخرة' },
+          { key: 'd', text: 'None of the above', ar: 'لا شيء مما سبق' }
         ],
         correct: 'b',
         note: "Barzakh literally means 'barrier' or 'intervening stage', referring to the transitional realm between death and the Day of Resurrection."
@@ -1349,7 +1416,7 @@
       {
         id: 10,
         type: 'tf',
-        question: "Qur’an was revealed in ancient Arabic that no body speaks today.",
+        question: "Qur’an was revealed in ancient Arabic that nobody speaks today.",
         questionAr: "نزل القرآن بلغة عربية قديمة لا يتحدث بها أحد اليوم.",
         options: [
           { key: 'a', text: 'True', ar: 'صح' },
@@ -1803,7 +1870,7 @@
 
     let submissions = [];       // what the dashboard shows
     let sheetSubmissions = [];  // last rows read from the Google Sheet
-    let adminPin = '';          // kept in memory only, checked by the sheet script
+    let adminPin = '';          // checked by the sheet script on every request
     let sheetTimer = null;
 
     async function sheetApi(action, data = {}) {
@@ -1811,11 +1878,17 @@
       const res = await fetch(SHEET_URL, {
         method: 'POST',
         body: JSON.stringify({ action, ...data }),
+        keepalive: action === 'submit', // still goes out if the visitor closes the page
         signal: AbortSignal.timeout(25000)
       });
       const out = await res.json();
       if (!out.ok) throw new Error(out.error || 'failed');
       return out;
+    }
+
+    // Wakes the sheet script near the end of the form, so the real send is quicker
+    function warmUpSheet() {
+      if (SHEET_URL) fetch(SHEET_URL, { method: 'POST', body: '{"action":"ping"}' }).catch(() => {});
     }
 
     // Every response is kept on the device until the sheet confirms it
@@ -1870,7 +1943,9 @@
     }
 
     async function loadFromSheet() {
-      const { rows } = await sheetApi('list', { pin: adminPin });
+      const pin = adminPin;
+      const { rows } = await sheetApi('list', { pin });
+      if (pin !== adminPin) return; // the dashboard was closed meanwhile
       sheetSubmissions = rows;
       setBadge('on');
       refreshSubmissions();
@@ -2296,6 +2371,7 @@
         session.currentIndex++;
         playFeedbackSound('next');
         renderCurrentQuestion();
+        if (session.currentIndex === QUIZ_QUESTIONS.length - 2) warmUpSheet();
       } else {
         await submitForm();
       }
@@ -2327,7 +2403,12 @@
      * Silently scores the form answers for the Admin Dashboard,
      * then presents a clean Thank You confirmation screen to the participant.
      */
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    let submitting = false;
+
     async function submitForm() {
+      if (submitting) return;
+      submitting = true;
       const total = QUIZ_QUESTIONS.length;
       let score = 0;
 
@@ -2349,15 +2430,25 @@
         createdAt: Date.now()
       };
 
-      // Populate Thank You Screen (no score shown to participant)
-      renderThankYou();
+      // The answers are on the device first, so a slow connection never holds the visitor over 4 seconds
+      const screen = document.getElementById('sending');
+      screen.classList.remove('hidden', 'done');
+      screen.offsetWidth; // start the transition from zero
+      screen.classList.add('show');
+      const saving = saveSubmission(record);
+      await Promise.all([wait(1200), Promise.race([saving, wait(4000)])]);
+      screen.classList.add('done');
+      await wait(350);
 
+      // Thank You Screen (no score shown to participant)
+      renderThankYou();
       switchView('view-thankyou');
+      screen.classList.remove('show');
+      setTimeout(() => screen.classList.add('hidden'), 300);
+      submitting = false;
       playFeedbackSound('celebrate');
       launchConfetti();
-
-      // Save record silently for Admin Dashboard
-      await saveSubmission(record);
+      await saving;
     }
 
     function renderThankYou() {
@@ -2412,6 +2503,27 @@
      * ===================================================================== */
     let adminUnlocked = false;
 
+    // Sign-in is remembered on this device for a week. The sheet still checks the PIN on every request
+    const ADMIN_KEY = 'iic_admin_session';
+    const ADMIN_DAYS = 7;
+
+    function rememberAdmin(pin) {
+      try {
+        localStorage.setItem(ADMIN_KEY, JSON.stringify({ pin, until: Date.now() + ADMIN_DAYS * 86400000 }));
+      } catch {} // storage blocked: the PIN is simply asked again next time
+    }
+    function forgetAdmin() {
+      try { localStorage.removeItem(ADMIN_KEY); } catch {}
+    }
+    function rememberedPin() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ADMIN_KEY));
+        if (saved?.pin && saved.until > Date.now()) return saved.pin;
+      } catch {}
+      forgetAdmin();
+      return '';
+    }
+
     window.openAdminGate = function () {
       if (adminUnlocked) {
         switchView('view-admin');
@@ -2422,40 +2534,86 @@
       document.getElementById('admin-pin-input').value = '';
       document.getElementById('admin-pin-error').classList.add('hidden');
       document.getElementById('modal-admin-pin').classList.remove('hidden');
-      setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+      const pin = rememberedPin();
+      if (pin) signInAdmin(pin, true);
+      else setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
     };
 
     window.closeAdminGate = function () {
       goTo('main');
     };
 
-    document.getElementById('admin-pin-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    window.signOutAdmin = function () {
+      forgetAdmin();
+      lockAdmin();
+      window.openAdminGate();
+    };
+
+    let signingIn = false;
+    async function signInAdmin(pin, remembered = false) {
+      if (signingIn) return;
+      signingIn = true;
       const err = document.getElementById('admin-pin-error');
-      const btn = e.target.querySelector('button[type="submit"]');
-      const val = document.getElementById('admin-pin-input').value.trim();
+      const btn = document.querySelector('#admin-pin-form button[type="submit"]');
+      const input = document.getElementById('admin-pin-input');
       err.classList.add('hidden');
-      btn.disabled = true;
+      btn.disabled = input.disabled = true;
+      btn.textContent = t('opening');
       try {
         if (SHEET_URL) {
-          adminPin = val;
+          adminPin = pin;
           await loadFromSheet();
           if (getRoute() !== 'admin') { lockAdmin(); return; }
           startSheetSync();
-        } else if (val !== TEST_PIN) {
+        } else if (pin !== TEST_PIN) {
           throw new Error('wrong_pin');
         }
+        if (!remembered) rememberAdmin(pin); // the week counts from typing the PIN
         adminUnlocked = true;
         document.getElementById('modal-admin-pin').classList.add('hidden');
         switchView('view-admin');
         renderAdminDashboard();
       } catch (ex) {
+        if (ex.message === 'wrong_pin') forgetAdmin(); // the PIN was changed in the script
         err.textContent = t(['wrong_pin', 'locked', 'pin_not_set'].includes(ex.message) ? ex.message : 'noSheet');
         err.classList.remove('hidden');
       } finally {
-        btn.disabled = false;
+        signingIn = false;
+        btn.disabled = input.disabled = false;
+        btn.textContent = t('unlock');
       }
+    }
+
+    document.getElementById('admin-pin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      // An empty box retries the remembered PIN, e.g. after a lost connection
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      const saved = pin ? '' : rememberedPin();
+      if (pin || saved) signInAdmin(pin || saved, !pin);
     });
+
+    window.refreshAdmin = async function () {
+      const btn = document.getElementById('refresh-btn');
+      const icon = btn.querySelector('i');
+      btn.disabled = true;
+      icon.classList.add('fa-spin');
+      try {
+        if (SHEET_URL) {
+          await loadFromSheet();
+          if (adminUnlocked) startSheetSync(); // the next automatic refresh counts from now
+        } else {
+          refreshSubmissions();
+        }
+        if (adminUnlocked) showToast(t('refreshed'));
+      } catch (ex) {
+        if (!adminUnlocked) return;
+        setBadge('off');
+        showToast(t(['wrong_pin', 'locked', 'pin_not_set'].includes(ex.message) ? ex.message : 'noSheet'), true);
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('fa-spin');
+      }
+    };
 
     window.exitAdmin = function () {
       goTo('main');
