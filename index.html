@@ -817,6 +817,26 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 4: EXCEL CONTENT ==================== -->
+  <div data-page="admin" id="modal-export" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="export-title" class="bg-white rounded-3xl shadow-2xl max-w-sm w-full max-h-full overflow-y-auto p-5 sm:p-6 fade-in border border-iic-100">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-file-excel"></i></div>
+        <h3 id="export-title" class="font-bold text-slate-800 text-lg leading-snug" data-i18n="expTitle"></h3>
+      </div>
+      <div class="grid grid-cols-2 gap-2 mb-3">
+        <button type="button" onclick="pickExport(['name', 'questions'])" class="py-2.5 px-2 rounded-xl bg-iic-50 hover:bg-iic-100 border border-iic-200 text-iic-800 font-bold text-xs sm:text-sm" data-i18n="expNamesQ"></button>
+        <button type="button" onclick="pickExport()" class="py-2.5 px-2 rounded-xl bg-iic-50 hover:bg-iic-100 border border-iic-200 text-iic-800 font-bold text-xs sm:text-sm" data-i18n="expAll"></button>
+      </div>
+      <div id="export-choices" class="rounded-2xl border border-slate-200 divide-y divide-slate-100"></div>
+      <p id="export-note" class="hidden text-[11px] text-slate-500 leading-relaxed mt-3"></p>
+      <div class="grid grid-cols-2 gap-3 mt-4">
+        <button type="button" onclick="closeExport()" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm" data-i18n="cancel"></button>
+        <button type="button" id="export-go" onclick="downloadExcel()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-sm" data-i18n="expGo"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TOAST NOTIFICATION ==================== -->
   <div id="toast" class="fixed bottom-5 end-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-2xl fade-in">
     <i id="toast-icon" class="fa-solid fa-circle-check text-limegold"></i>
@@ -1010,14 +1030,14 @@
       next: ["Next Question", "السؤال التالي"],
       submit: ["Submit Form", "إرسال النموذج"],
       thanks: ["Thank You, {n}!", "شكرًا لك، {n}!"],
-      on: ["Google Sheet • Connected", "جوجل شيت • متصل"],
+      on: ["Database • Connected", "قاعدة البيانات • متصلة"],
       off: ["Reconnecting...", "انقطع الاتصال، جارٍ إعادة المحاولة"],
       testMode: ["Test mode • this device only", "وضع التجربة • هذا الجهاز فقط"],
       ready: ["Ready", "جاهز"],
       wrong_pin: ["Incorrect PIN", "الرمز غير صحيح"],
       locked: ["Too many attempts. Try again in 10 minutes", "محاولات كثيرة، جرّب بعد 10 دقائق"],
-      pin_not_set: ["Set ADMIN_PIN in the sheet script first", "غيّر ADMIN_PIN في سكربت الشيت أولًا"],
-      noSheet: ["Could not reach the sheet", "تعذر الاتصال بالشيت"],
+      pin_not_set: ["Set ADMIN_PIN in the script first", "غيّر ADMIN_PIN في السكربت أولًا"],
+      noSheet: ["Could not reach the database", "تعذر الاتصال بقاعدة البيانات"],
       allCountries: ["All countries", "كل الدول"],
       avg: ["avg", "المتوسط"],
       noneYet: ["No participants yet. Countries appear here after the first response.", "لا يوجد مشاركون بعد. ستظهر الدول هنا بعد أول مشاركة."],
@@ -1025,6 +1045,12 @@
       participant: ["Participant: {n}", "المشارك: {n}"],
       deleted: ["Entry deleted", "تم حذف السجل"],
       delFail: ["Could not delete entry", "تعذر حذف السجل"],
+      expTitle: ["What should the Excel file include?", "ماذا تريد أن تستخرج؟"],
+      expNamesQ: ["Name + questions", "الاسم مع الأسئلة"],
+      expAll: ["Everything", "كل المعلومات"],
+      expQuestions: ["Questions (correct / wrong)", "الأسئلة (صح / غلط)"],
+      expOld: ["{n} older responses have no question details. They show as -", "{n} مشاركة قديمة بدون تفاصيل الأسئلة، وتظهر بعلامة -"],
+      expGo: ["Download Excel", "تنزيل Excel"],
       noExport: ["No participant records to export yet", "لا توجد سجلات للتصدير بعد"],
       exported: ["Excel file downloaded", "تم تنزيل ملف Excel"],
       copied: ["Summary report copied", "تم نسخ التقرير"],
@@ -2427,6 +2453,8 @@
         total,
         percentage: pct,
         durationSec,
+        // One digit per question in order: 1 = correct, 2 = wrong
+        marks: QUIZ_QUESTIONS.map((q, i) => session.answers[i] === q.correct ? 1 : 2).join(''),
         createdAt: Date.now()
       };
 
@@ -2480,6 +2508,7 @@
       document.documentElement.dataset.route = route;
       document.title = t(route === 'admin' ? 'titleAdmin' : 'titleMain');
       window.closeDeleteModal();
+      window.closeExport();
       if (route === 'admin') {
         window.openAdminGate();
       } else {
@@ -2832,17 +2861,63 @@
         showToast(t('noExport'), true);
         return;
       }
+      const withMarks = submissions.filter(hasMarks).length;
+      const note = document.getElementById('export-note');
+      note.textContent = t('expOld', { n: submissions.length - withMarks });
+      note.classList.toggle('hidden', withMarks === submissions.length);
+      document.getElementById('export-choices').innerHTML = exportGroups().map(g => `
+        <label class="flex items-center gap-3 px-4 py-2.5 cursor-pointer text-sm font-semibold text-slate-700">
+          <input type="checkbox" value="${g.id}" onchange="syncExport()" class="w-5 h-5 accent-emerald-600 shrink-0"><span>${g.label}</span>
+        </label>`).join('');
+      window.pickExport();
+      document.getElementById('modal-export').classList.remove('hidden');
+      document.getElementById('export-go').focus();
+    };
+
+    const hasMarks = s => /[12]/.test(s.marks || '');
+
+    /** What the admin can include, in column order */
+    function exportGroups() {
       const ar = isAr();
+      const markCell = (s, i) => {
+        const mark = (s.marks || '')[i];
+        return mark === '1' ? textCell(ar ? 'صح' : 'Correct', 7) : mark === '2' ? textCell(ar ? 'غلط' : 'Wrong', 8) : textCell('-', 3);
+      };
+      return [
+        { id: 'name', label: ar ? 'الاسم' : 'Name', columns: [{ title: ar ? 'الاسم' : 'Name', width: 30, cell: s => textCell(s.name, 2) }] },
+        { id: 'country', label: ar ? 'الجنسية' : 'Nationality', columns: [{ title: ar ? 'الجنسية' : 'Nationality', width: 24, cell: s => textCell(countryLabel(s.country), 2) }] },
+        { id: 'score', label: ar ? 'النتيجة والنسبة' : 'Score and percentage', columns: [
+          { title: ar ? 'النتيجة' : 'Score', width: 11, cell: s => numCell(s.score, 3) },
+          { title: ar ? 'من' : 'Out of', width: 11, cell: s => numCell(s.total || 10, 3) },
+          { title: ar ? 'النسبة' : 'Percentage', width: 13, cell: s => numCell((s.percentage || 0) / 100, 4) }
+        ] },
+        { id: 'questions', label: t('expQuestions'), columns: QUIZ_QUESTIONS.map((q, i) => (
+          { title: (ar ? 'سؤال ' : 'Question ') + (i + 1), width: 14, cell: s => markCell(s, i) })) },
+        { id: 'time', label: ar ? 'المدة' : 'Time taken', columns: [{ title: ar ? 'المدة (دقيقة:ثانية)' : 'Time (min:sec)', width: 20, cell: s => numCell((s.durationSec || 0) / 86400, 6) }] },
+        { id: 'date', label: ar ? 'التاريخ والوقت' : 'Date and time', columns: [{ title: ar ? 'التاريخ والوقت' : 'Date and time', width: 21, cell: s => s.createdAt ? numCell(excelDate(s.createdAt), 5) : '' }] }
+      ];
+    }
+
+    const exportBoxes = () => [...document.querySelectorAll('#export-choices input')];
+    window.pickExport = function (ids) {
+      exportBoxes().forEach(b => { b.checked = !ids || ids.includes(b.value); });
+      window.syncExport();
+    };
+    window.syncExport = function () {
+      document.getElementById('export-go').disabled = !exportBoxes().some(b => b.checked);
+    };
+    window.closeExport = function () {
+      document.getElementById('modal-export').classList.add('hidden');
+    };
+
+    window.downloadExcel = function () {
+      const ar = isAr();
+      const chosen = exportBoxes().filter(b => b.checked).map(b => b.value);
       const columns = [
         { title: '#', width: 6, cell: (s, i) => numCell(i + 1, 3) },
-        { title: ar ? 'الاسم' : 'Name', width: 30, cell: s => textCell(s.name, 2) },
-        { title: ar ? 'الجنسية' : 'Nationality', width: 24, cell: s => textCell(countryLabel(s.country), 2) },
-        { title: ar ? 'النتيجة' : 'Score', width: 11, cell: s => numCell(s.score, 3) },
-        { title: ar ? 'من' : 'Out of', width: 11, cell: s => numCell(s.total || 10, 3) },
-        { title: ar ? 'النسبة' : 'Percentage', width: 13, cell: s => numCell((s.percentage || 0) / 100, 4) },
-        { title: ar ? 'المدة (دقيقة:ثانية)' : 'Time (min:sec)', width: 20, cell: s => numCell((s.durationSec || 0) / 86400, 6) },
-        { title: ar ? 'التاريخ والوقت' : 'Date and time', width: 21, cell: s => s.createdAt ? numCell(excelDate(s.createdAt), 5) : '' }
+        ...exportGroups().filter(g => chosen.includes(g.id)).flatMap(g => g.columns)
       ];
+      window.closeExport();
       const rows = [columns.map(c => textCell(c.title, 1)), ...submissions.map((s, i) => columns.map(c => c.cell(s, i)))];
       const blob = buildXlsx(ar ? 'النتائج' : 'Results', columns.map(c => c.width), rows, ar);
 
@@ -2894,8 +2969,8 @@
         '_rels/.rels': `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
         'xl/workbook.xml': `<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
         'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${pkg}/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
-        // Cell styles: 1 header, 2 text, 3 number, 4 percent, 5 date, 6 duration
-        'xl/styles.xml': `<styleSheet xmlns="${main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="[m]:ss"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF427C27"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${border}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0, 1, 2, 'center')}${xf(49, 0, 0, '')}${xf(0, 0, 0, 'center')}${xf(9, 0, 0, 'center')}${xf(164, 0, 0, 'center')}${xf(165, 0, 0, 'center')}</cellXfs></styleSheet>`,
+        // Cell styles: 1 header, 2 text, 3 number, 4 percent, 5 date, 6 duration, 7 correct, 8 wrong
+        'xl/styles.xml': `<styleSheet xmlns="${main}"><numFmts count="2"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd\\ hh:mm"/><numFmt numFmtId="165" formatCode="[m]:ss"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF2D5A1C"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF427C27"/><bgColor indexed="64"/></patternFill></fill>${["FFE3F1DA", "FFFDE7E5"].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join("")}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${border}</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="9"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0, 1, 2, 'center')}${xf(49, 0, 0, '')}${xf(0, 0, 0, 'center')}${xf(9, 0, 0, 'center')}${xf(164, 0, 0, 'center')}${xf(165, 0, 0, 'center')}${xf(49, 2, 3, 'center')}${xf(49, 3, 4, 'center')}</cellXfs></styleSheet>`,
         'xl/worksheets/sheet1.xml': `<worksheet xmlns="${main}"><sheetViews><sheetView${rtl ? ' rightToLeft="1"' : ''} workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${col(widths.length - 1)}${rows.length}"/></worksheet>`
       };
       return zipFiles(Object.entries(files).map(([name, xml]) => [name, xmlHead + xml]), `${mime}.sheet`);
